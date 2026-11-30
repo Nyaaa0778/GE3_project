@@ -19,7 +19,7 @@ using namespace MathUtility;
 /// 初期化
 /// </summary>
 void Model::Initialize(const std::string& directoryPath,
-	const std::string& filename) {
+					   const std::string& filename) {
 
 	modelCommon_ = ModelCommon::GetInstance();
 
@@ -87,9 +87,9 @@ void Model::Draw() {
 /// name="directoryPath">.mtlファイルが置いてあるディレクトリのパス</param>
 /// <param name="filename">読み込みたい.mtlファイル名</param>
 /// <returns>ファイルから読み込んだマテリアル情報</returns>
-Model::MaterialData
+MaterialData
 Model::LoadMaterialTemplateFile(const std::string& directoryPath,
-	const std::string& filename) {
+								const std::string& filename) {
 	// 構築するMaterialData
 	MaterialData materialData;
 	// ファイルから読んだ1行を格納するもの
@@ -98,12 +98,14 @@ Model::LoadMaterialTemplateFile(const std::string& directoryPath,
 	std::ifstream file(directoryPath + "/" + filename);
 	assert(file.is_open());
 
-	while (std::getline(file, line)) {
+	while (std::getline(file, line))
+	{
 		std::string identifier;
 		std::stringstream s(line);
 		s >> identifier;
 
-		if (identifier == "map_Kd") {
+		if (identifier == "map_Kd")
+		{
 			std::string textureFilename;
 			s >> textureFilename;
 			// 凍結してファイルパスにする
@@ -121,16 +123,18 @@ Model::LoadMaterialTemplateFile(const std::string& directoryPath,
 /// name="directoryPath">.objファイルが置いてあるディレクトリのパス</param>
 /// <param name="filename">読み込む .obj ファイル名</param>
 void Model::LoadModelFile(const std::string& directoryPath,
-	const std::string& filename) {
+						  const std::string& filename) {
 	Assimp::Importer importer;
 	std::string filePath = directoryPath + "/" + filename;
 	const aiScene* scene = importer.ReadFile(filePath.c_str(), aiProcess_FlipWindingOrder | aiProcess_FlipUVs);
-	if (!scene || !scene->HasMeshes()) {
+	if (!scene || !scene->HasMeshes())
+	{
 		OutputDebugStringA(("FAILED: " + filename + "\n").c_str());
 		assert(false);
 	}
 
-	for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
+	for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex)
+	{
 		aiMesh* mesh = scene->mMeshes[meshIndex];
 		assert(mesh->HasNormals()); // 法線がないメッシュは非対応
 		assert(mesh->HasTextureCoords(0)); // Texcoord がないメッシュは非対応
@@ -140,7 +144,8 @@ void Model::LoadModelFile(const std::string& directoryPath,
 		modelData_.vertices.resize(vertexOffset + mesh->mNumVertices);
 
 		// 頂点データの解析
-		for (uint32_t vertexIndex = 0; vertexIndex < mesh->mNumVertices; ++vertexIndex) {
+		for (uint32_t vertexIndex = 0; vertexIndex < mesh->mNumVertices; ++vertexIndex)
+		{
 			aiVector3D& position = mesh->mVertices[vertexIndex];
 			aiVector3D& normal = mesh->mNormals[vertexIndex];
 			aiVector3D& texcoord = mesh->mTextureCoords[0][vertexIndex];
@@ -152,22 +157,50 @@ void Model::LoadModelFile(const std::string& directoryPath,
 		}
 
 		// インデックス(Face)の解析
-		for (uint32_t faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex) {
+		for (uint32_t faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex)
+		{
 			aiFace& face = mesh->mFaces[faceIndex];
 			assert(face.mNumIndices == 3); // 三角形のみサポート
 
-			for (uint32_t element = 0; element < face.mNumIndices; ++element) {
+			for (uint32_t element = 0; element < face.mNumIndices; ++element)
+			{
 				uint32_t vertexIndex = face.mIndices[element];
 				modelData_.indices.push_back(vertexOffset + vertexIndex);
+			}
+		}
+
+		for (uint32_t boneIndex = 0; boneIndex < mesh->mNumBones; ++boneIndex)
+		{
+			aiBone* bone = mesh->mBones[boneIndex];
+			std::string jointName = bone->mName.C_Str();
+			JointWeightData& jointWeightData = modelData_.skinClusterData[jointName];
+
+			aiMatrix4x4 bindPoseMatrixAssimp = bone->mOffsetMatrix.Inverse();
+
+			aiVector3D scale;
+			aiVector3D translate;
+			aiQuaternion rotate;
+
+			bindPoseMatrixAssimp.Decompose(scale, rotate, translate);
+			Matrix4x4 bindPoseMatrix = MakeAffineMatrix({scale.x, scale.y, scale.z},
+														Quaternion{rotate.x, -rotate.y, -rotate.z, rotate.w},
+														{-translate.x, translate.y, translate.z});
+			jointWeightData.inverseBindMatrix = MakeInverseMatrix(bindPoseMatrix);
+
+			for (uint32_t weightIndex = 0; weightIndex < bone->mNumWeights; ++weightIndex)
+			{
+				jointWeightData.vertexWeights.push_back({bone->mWeights[weightIndex].mWeight, vertexOffset + bone->mWeights[weightIndex].mVertexId});
 			}
 		}
 	}
 
 	// マテリアルの解析
-	for (uint32_t materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex) {
+	for (uint32_t materialIndex = 0; materialIndex < scene->mNumMaterials; ++materialIndex)
+	{
 		aiMaterial* material = scene->mMaterials[materialIndex];
 
-		if (material->GetTextureCount(aiTextureType_DIFFUSE) != 0) {
+		if (material->GetTextureCount(aiTextureType_DIFFUSE) != 0)
+		{
 			aiString textureFilePath;
 			material->GetTexture(aiTextureType_DIFFUSE, 0, &textureFilePath);
 			modelData_.material.textureFilePath = directoryPath + "/" + textureFilePath.C_Str();
@@ -195,7 +228,8 @@ Node Model::ReadNode(aiNode* node) {
 	result.name = node->mName.C_Str(); // Node名を格納
 	result.children.resize(node->mNumChildren); // 子どもの数だけ確保
 
-	for (uint32_t childIndex = 0; childIndex < node->mNumChildren; ++childIndex) {
+	for (uint32_t childIndex = 0; childIndex < node->mNumChildren; ++childIndex)
+	{
 		// 再帰的に読んで階層構造を作る
 		result.children[childIndex] = ReadNode(node->mChildren[childIndex]);
 	}
@@ -224,7 +258,7 @@ void Model::CreateVertexData() {
 	// vertexResourceに頂点データを書き込む
 	vertexBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
 	std::memcpy(vertexData_, modelData_.vertices.data(),
-		sizeof(VertexData) * modelData_.vertices.size());
+				sizeof(VertexData) * modelData_.vertices.size());
 }
 /// <summary>
 /// インデックスデータの作成
@@ -243,7 +277,7 @@ void Model::CreateIndexData() {
 	// indexResourceにインデックスデータを書き込む
 	indexBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&indexData_));
 	std::memcpy(indexData_, modelData_.indices.data(),
-		sizeof(uint32_t) * modelData_.indices.size());
+				sizeof(uint32_t) * modelData_.indices.size());
 }
 /// <summary>
 /// マテリアルデータの作成

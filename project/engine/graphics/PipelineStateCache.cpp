@@ -52,6 +52,14 @@ namespace {
 		{"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
 	};
 
+	const D3D12_INPUT_ELEMENT_DESC kDescPositionTexcoordNormalSkinning[] = {
+		{"POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+		{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+		{"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+		{"WEIGHT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+		{"INDEX", 0, DXGI_FORMAT_R32G32B32A32_SINT, 1, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+	};
+
 	D3D12_INPUT_LAYOUT_DESC GetInputLayoutDesc(InputLayoutType layoutType) {
 		D3D12_INPUT_LAYOUT_DESC desc{};
 		switch (layoutType) {
@@ -66,6 +74,10 @@ namespace {
 		case InputLayoutType::kPositionTexcoordNormal:
 			desc.pInputElementDescs = kDescPositionTexcoordNormal;
 			desc.NumElements = _countof(kDescPositionTexcoordNormal);
+			break;
+		case InputLayoutType::kPositionTexcoordNormalSkinning:
+			desc.pInputElementDescs = kDescPositionTexcoordNormalSkinning;
+			desc.NumElements = _countof(kDescPositionTexcoordNormalSkinning);
 			break;
 		case InputLayoutType::kNone:
 		default:
@@ -173,7 +185,7 @@ void PipelineStateCache::CreateCommonRootSignature() {
 	D3D12_ROOT_SIGNATURE_DESC descriptionRootSignature{};
 	descriptionRootSignature.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 
-	D3D12_ROOT_PARAMETER rootParameters[7] = {};
+	D3D12_ROOT_PARAMETER rootParameters[8] = {};
 
 	// [0] Material（PS b0）
 	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
@@ -211,6 +223,18 @@ void PipelineStateCache::CreateCommonRootSignature() {
 		rootParameters[4 + i].DescriptorTable.pDescriptorRanges = &ranges[i];
 		rootParameters[4 + i].DescriptorTable.NumDescriptorRanges = 1;
 	}
+
+	// [7] MatrixPalette SRV（VS t0：スキニング用）
+	D3D12_DESCRIPTOR_RANGE matrixPaletteRange{};
+	matrixPaletteRange.BaseShaderRegister = 0; // t0
+	matrixPaletteRange.NumDescriptors = 1;
+	matrixPaletteRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+	matrixPaletteRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+
+	rootParameters[7].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+	rootParameters[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+	rootParameters[7].DescriptorTable.pDescriptorRanges = &matrixPaletteRange;
+	rootParameters[7].DescriptorTable.NumDescriptorRanges = 1;
 
 	descriptionRootSignature.pParameters = rootParameters;
 	descriptionRootSignature.NumParameters = _countof(rootParameters);

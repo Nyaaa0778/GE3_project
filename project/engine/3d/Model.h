@@ -9,8 +9,10 @@
 #include <string>
 #include <vector>
 #include <wrl.h>
+#include <map>
 
 #include "LightingType.h"
+#include "ModelData.h"
 #include <Transform.h>
 #include <Node.h>
 
@@ -35,13 +37,6 @@ private:
 	// 内部構造体
 	//================================================================================
 
-	// 頂点データ
-	struct VertexData {
-		Vector4 position;
-		Vector2 texcoord;
-		Vector3 normal;
-	};
-
 	// マテリアル
 	struct Material {
 		Vector4 color;              // 16 bytes
@@ -55,20 +50,6 @@ private:
 		Vector4 dissolveEdgeColor;  // 16 bytes
 		int32_t isDissolveEnabled;  // 4 bytes
 		float padding2[3];          // 12 bytes (align total size to 16 bytes boundary, total 144 bytes)
-	};
-
-	// マテリアルデータ
-	struct MaterialData {
-		std::string textureFilePath;
-		uint32_t textureIndex = 0;
-	};
-
-	// モデルデータ
-	struct ModelData {
-		std::vector<VertexData> vertices;
-		std::vector<uint32_t> indices;
-		MaterialData material;
-		Node rootNode;
 	};
 
 public:

@@ -34,18 +34,22 @@ void GamePlayScene::Initialize() {
 
 	// AnimatedCube の生成・初期化
 	simpleSkin_ = std::make_unique<Object3d>();
-	simpleSkin_->Initialize("human/walk", "gltf");
+	simpleSkin_->Initialize("human/sneakWalk", "gltf");
 	simpleSkin_->SetCamera(camera_.get());
 	simpleSkin_->SetLightingType(LightingType::kHalfLambert);
 
 	// アニメーションの読み込み・セット
-	simpleSkinAnimation_ = LoadAnimationFile("resources/models/human", "walk.gltf");
+	simpleSkinAnimation_ = LoadAnimationFile("resources/models/human", "sneakWalk.gltf");
 	simpleSkin_->SetAnimation(simpleSkinAnimation_);
 	simpleSkin_->SetRotation({0.0f, 3.14159265f, 0.0f});
 
-	// スケルトンの初期化
-	if (const Node* rootNode = simpleSkin_->GetRootNode()) {
-		simpleSkinSkelton_.Initialize(*rootNode);
+	// スケルトン・スキンクラスターの初期化
+	if (const ModelData* modelData = simpleSkin_->GetModelData()) {
+		simpleSkinSkelton_.Initialize(modelData->rootNode);
+		if (!modelData->skinClusterData.empty()) {
+			simpleSkinCluster_ = CreateSkinCluster(simpleSkinSkelton_.GetSkeltonData(), *modelData);
+			hasSkinCluster_ = true;
+		}
 	}
 }
 
@@ -75,12 +79,19 @@ void GamePlayScene::Update() {
 
 	if (simpleSkin_) {
 		simpleSkin_->Update(simpleSkinSkelton_.GetSkeltonData());
+		if (hasSkinCluster_) {
+			UpdateSkinCluster(simpleSkinCluster_, simpleSkinSkelton_.GetSkeltonData());
+		}
 	}
 }
 
 void GamePlayScene::Draw() {
 	if (simpleSkin_) {
-		simpleSkin_->Draw();
+		if (hasSkinCluster_) {
+			simpleSkin_->Draw(simpleSkinCluster_);
+		} else {
+			simpleSkin_->Draw();
+		}
 		if (drawSkelton_) {
 			simpleSkinSkelton_.Draw(camera_.get(), simpleSkin_->GetWorldTransform()->matWorld);
 		}

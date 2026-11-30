@@ -10,6 +10,7 @@
 #include <BlendMode.h>
 
 struct ModelData;
+struct SkinCluster;
 
 #include <d3d12.h>
 #include <string>
@@ -47,6 +48,10 @@ public:
 	/// 描画
 	/// </summary>
 	void Draw(WorldTransform* worldTransform = nullptr);
+	/// <summary>
+	/// スキニング描画
+	/// </summary>
+	void Draw(const SkinCluster& skinCluster, WorldTransform* worldTransform = nullptr);
 
 public:
 	//================================================================================
@@ -129,6 +134,7 @@ public:
 	// モデル
 	Model* GetModel() const { return model_; }
 	const Node* GetRootNode() const;
+	const ModelData* GetModelData() const;
 	void SetModel(const std::string& modelName, const std::string& extension = "obj");
 
 	float GetEnvironmentCoefficient();

@@ -43,6 +43,7 @@ void Object3dRenderer::Initialize(DirectXCommon* dxCommon) {
 
 	// シェーダコンパイル
 	vsBlob_ = dxCommon_->CompileShader(L"resources/shaders/object3d/Object3d.VS.hlsl", L"vs_6_0");
+	skinningVsBlob_ = dxCommon_->CompileShader(L"resources/shaders/skinning/SkinningObject3d.VS.hlsl", L"vs_6_0");
 	psBlob_ = dxCommon_->CompileShader(L"resources/shaders/object3d/Object3d.PS.hlsl", L"ps_6_0");
 }
 
@@ -58,6 +59,36 @@ void Object3dRenderer::SetupCommonRenderState(BlendMode blendMode) {
 	key.vsBlob = vsBlob_.Get();
 	key.psBlob = psBlob_.Get();
 	key.inputLayout = InputLayoutType::kPositionTexcoordNormal;
+	key.blendMode = blendMode;
+	key.cullMode = D3D12_CULL_MODE_BACK;
+	key.fillMode = D3D12_FILL_MODE_SOLID;
+	key.depthEnable = true;
+	key.depthWrite = true;
+
+	// キャッシュから PSO を取得
+	ID3D12PipelineState* pso = psoCache->GetOrCreate(key);
+
+	// ルートシグネチャをセット（重複発行スキップ）
+	psoCache->SetGraphicsRootSignature(dxCommon_->GetCommandList(), psoCache->GetCommonRootSignature());
+	// グラフィックスパイプラインステートをセット（重複発行スキップ）
+	psoCache->SetGraphicsPipelineState(dxCommon_->GetCommandList(), pso);
+	// プリミティブトポロジーをセット
+	dxCommon_->GetCommandList()->IASetPrimitiveTopology(
+		D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+}
+
+/// <summary>
+/// スキニング用描画設定
+/// </summary>
+void Object3dRenderer::SetupSkinningRenderState(BlendMode blendMode) {
+
+	auto* psoCache = PipelineStateCache::GetInstance();
+
+	// 描画キーの構築
+	PipelineDescKey key{};
+	key.vsBlob = skinningVsBlob_.Get();
+	key.psBlob = psBlob_.Get();
+	key.inputLayout = InputLayoutType::kPositionTexcoordNormalSkinning;
 	key.blendMode = blendMode;
 	key.cullMode = D3D12_CULL_MODE_BACK;
 	key.fillMode = D3D12_FILL_MODE_SOLID;

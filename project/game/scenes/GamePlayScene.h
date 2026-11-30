@@ -3,6 +3,7 @@
 #include "IScene.h"
 #include "KeyframeAnimation.h"
 #include "Skelton.h"
+#include "SkinCluster.h"
 
 #include <memory>
 
@@ -31,6 +32,8 @@ private:
 	std::unique_ptr<Object3d> simpleSkin_;
 	Animation simpleSkinAnimation_;
 	Skelton simpleSkinSkelton_;
+	SkinCluster simpleSkinCluster_;
+	bool hasSkinCluster_ = false;
 	bool isAnimationPlaying_ = true;
 	bool isAnimationLoop_ = true;
 	bool drawSkelton_ = true;

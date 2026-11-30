@@ -71,6 +71,11 @@ public:
 	/// </summary>
 	void SetupCommonRenderState(BlendMode blendMode);
 
+	/// <summary>
+	/// スキニング用描画設定
+	/// </summary>
+	void SetupSkinningRenderState(BlendMode blendMode);
+
 	//================================================================================
 	// Getter
 	//================================================================================
@@ -112,5 +117,6 @@ private:
 	Camera* defaultCamera_ = nullptr;
 
 	ComPtr<IDxcBlob> vsBlob_;
+	ComPtr<IDxcBlob> skinningVsBlob_;
 	ComPtr<IDxcBlob> psBlob_;
 };

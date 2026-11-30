@@ -17,8 +17,9 @@ class DirectXCommon;
 enum class InputLayoutType {
 	kNone,                   // 入力要素なし（PostProcess等）
 	kPosition,               // POSITION のみ（Wireframe, Skybox等）
-	kPositionTexcoord,       // POSITION, TEXCOORD（Sprite等）
-	kPositionTexcoordNormal, // POSITION, TEXCOORD, NORMAL（Object3d, Primitive等）
+	kPositionTexcoord,               // POSITION, TEXCOORD（Sprite等）
+	kPositionTexcoordNormal,         // POSITION, TEXCOORD, NORMAL（Object3d, Primitive等）
+	kPositionTexcoordNormalSkinning, // POSITION, TEXCOORD, NORMAL + Slot1: WEIGHT, INDEX（スキニング用）
 };
 
 // PSO を識別するための設定キー

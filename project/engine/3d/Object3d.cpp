@@ -8,6 +8,7 @@
 #include "TextureManager.h"
 #include "TimeManager.h"
 #include "LightManager.h"
+#include "SkinCluster.h"
 #include <RootParameter.h>
 #include <algorithm>
 #include <cmath>
@@ -180,6 +181,67 @@ void Object3d::Draw(WorldTransform* worldTransform) {
 	}
 }
 
+/// <summary>
+/// スキニング描画
+/// </summary>
+void Object3d::Draw(const SkinCluster& skinCluster, WorldTransform* worldTransform) {
+
+	object3dRenderer_->SetupSkinningRenderState(blendMode_);
+
+	WorldTransform* wt = worldTransform;
+	if (!wt) {
+		wt = externalWorldTransform_ ? externalWorldTransform_ : &worldTransform_;
+	}
+
+	auto* commandList = object3dRenderer_->GetDxCommon()->GetCommandList();
+
+	// 座標変換行列のCBufferの場所を設定
+	commandList->SetGraphicsRootConstantBufferView(
+		kRootParamTransform, wt->constBuffer->GetGPUVirtualAddress());
+
+	commandList->SetGraphicsRootConstantBufferView(
+		kRootParamCamera, camera_->GetConstantBufferVideoAddress());
+
+	// ライトCBufferの場所を設定
+	commandList->SetGraphicsRootConstantBufferView(
+		kRootParamLight, LightManager::GetInstance()->GetConstantBufferVideoAddress());
+
+	if (environmentTextureSrvHandleGPU_.ptr != 0) {
+		commandList->SetGraphicsRootDescriptorTable(kRootParamEnvironmentOrExtra, environmentTextureSrvHandleGPU_);
+	}
+
+	// MatrixPalette SRV（ルートパラメータ7 = VS t0）を設定
+	commandList->SetGraphicsRootDescriptorTable(
+		kRootParamMatrixPalette, skinCluster.paletteSrvHandle.second);
+
+	// 3Dモデルが割り当てられていれば描画する
+	if (model_) {
+		// ディゾルブ用パラメータをマテリアルに適用
+		model_->SetDissolveEnabled(isDissolveEnabled_);
+		model_->SetDissolveThreshold(dissolveThreshold_);
+		model_->SetDissolveEdgeWidth(dissolveEdgeWidth_);
+		model_->SetDissolveEdgeColor(dissolveEdgeColor_);
+
+		// ディゾルブマスク用テクスチャのバインド（レジスタt2 -> スロット6）
+		if (isDissolveEnabled_ && !dissolveMaskTexturePath_.empty()) {
+			auto srvHandle = TextureManager::GetInstance()->GetSrvHandleGPU(dissolveMaskTexturePath_);
+			if (srvHandle.ptr != 0) {
+				commandList->SetGraphicsRootDescriptorTable(kRootParamDissolveMask, srvHandle);
+			}
+		} else {
+			auto dummyHandle = TextureManager::GetInstance()->GetSrvHandleGPU(model_->GetModelData().material.textureFilePath);
+			if (dummyHandle.ptr != 0) {
+				commandList->SetGraphicsRootDescriptorTable(kRootParamDissolveMask, dummyHandle);
+			}
+		}
+
+		// Slot 1 に Influence の VBV を設定（Model::Draw の Slot 0 と組み合わせて使う）
+		commandList->IASetVertexBuffers(1, 1, &skinCluster.influenceBufferView);
+
+		model_->Draw();
+	}
+}
+
 //================================================================================
 // Getter
 //================================================================================
@@ -193,6 +255,10 @@ float Object3d::GetEnvironmentCoefficient() {
 
 const Node* Object3d::GetRootNode() const {
 	return model_ ? &model_->GetModelData().rootNode : nullptr;
+}
+
+const ModelData* Object3d::GetModelData() const {
+	return model_ ? &model_->GetModelData() : nullptr;
 }
 
 //================================================================================
