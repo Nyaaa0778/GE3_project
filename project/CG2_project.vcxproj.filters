@@ -348,6 +348,7 @@
     <FxCompile Include="resources\shaders\finalBlit\Glitch.PS.hlsl" />
     <FxCompile Include="resources\shaders\finalBlit\CrtTransition.PS.hlsl" />
     <FxCompile Include="resources\shaders\skinning\SkinningObject3d.VS.hlsl" />
+    <FxCompile Include="resources\shaders\skinning\Skinning.CS.hlsl" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="externals\imgui\imconfig.h">
