@@ -1,6 +1,9 @@
 #pragma once
 
+#include <memory>
 #include "EnemyBase.h"
+
+class WireframeObject;
 
 /// <summary>
 /// ドローンの飛行パターン
@@ -32,6 +35,9 @@ public:
 	};
 
 public:
+	FormationDroneEnemy();
+	~FormationDroneEnemy() override;
+
 	/// <summary>
 	/// 初期化
 	/// </summary>
@@ -45,6 +51,11 @@ public:
 	/// 更新
 	/// </summary>
 	void Update() override;
+
+	/// <summary>
+	/// 描画
+	/// </summary>
+	void Draw() override;
 
 	/// <summary>
 	/// 衝突時の処理
@@ -70,4 +81,7 @@ private:
 
 	// 当たり判定の大きさ (小型ドローン用)
 	static constexpr Vector3 kCollisionSize = {0.8f, 0.8f, 0.8f};
+
+	// ドローン用ワイヤーフレームリング
+	std::unique_ptr<WireframeObject> droneRing_;
 };

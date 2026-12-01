@@ -71,9 +71,14 @@ public:
 	void Initialize(DirectXCommon* dxCommon);
 
 	/// <summary>
-	/// 共通描画設定
+	/// 共通描画設定（ワイヤーフレームライン用）
 	/// </summary>
 	void SetupCommonRenderState(bool depthEnable = true, BlendMode blendMode = BlendMode::kNormal);
+
+	/// <summary>
+	/// 面のソリッド塗りつぶし描画設定（三角形リスト用）
+	/// </summary>
+	void SetupSolidFillRenderState(bool depthEnable = true, BlendMode blendMode = BlendMode::kNormal);
 
 	//================================================================================
 	// Getter

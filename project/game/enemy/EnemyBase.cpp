@@ -1,13 +1,16 @@
 #include "EnemyBase.h"
 #include "Object3d.h"
+#include "WireframeObject.h"
 #include "TimeManager.h"
 #include "Random.h"
 #include "ParticleManager.h"
 #include <cassert>
 #include <array>
 
+EnemyBase::EnemyBase() = default;
+EnemyBase::~EnemyBase() = default;
+
 void EnemyBase::Initialize(Object3d* model, Camera* camera, const Vector3& pos) {
-	assert(model);
 	model_ = model;
 	camera_ = camera;
 
@@ -22,8 +25,19 @@ void EnemyBase::Initialize(Object3d* model, Camera* camera, const Vector3& pos) 
 	deathTimer_ = 0.0f;
 	glitchFrameCount_ = 0;
 
-	// モデルにカメラをセット
-	model_->SetCamera(camera_);
+	if (model_) {
+		model_->SetCamera(camera_);
+	}
+
+	// デフォルトの黒面塗りつぶしワイヤーフレーム本体を生成
+	wireframeBody_ = std::make_unique<WireframeObject>();
+	wireframeBody_->Initialize();
+	wireframeBody_->CreateOctahedron(0.85f);
+	wireframeBody_->SetCamera(camera_);
+	wireframeBody_->SetColor(wireframeColor_);
+	wireframeBody_->SetFillEnabled(true);
+	wireframeBody_->SetFillColor({ 0.0f, 0.0f, 0.0f, 1.0f });
+	wireframeBody_->GetWorldTransform().parent = &worldTransform_;
 }
 
 void EnemyBase::Update() {
@@ -33,7 +47,9 @@ void EnemyBase::Update() {
 	}
 
 	worldTransform_.UpdateMatrix();
-	model_->Update(&worldTransform_);
+	if (wireframeBody_) {
+		wireframeBody_->Update();
+	}
 }
 
 void EnemyBase::UpdateDeath() {
@@ -95,16 +111,18 @@ void EnemyBase::UpdateDeath() {
 	}
 
 	worldTransform_.UpdateMatrix();
-	model_->Update(&worldTransform_);
+	if (wireframeBody_) {
+		wireframeBody_->Update();
+	}
 }
 
 void EnemyBase::Draw() {
-	if (state_ == EnemyState::kDead) {
+	if (state_ == EnemyState::kDead || !wireframeBody_) {
 		return;
 	}
 
 	if (state_ == EnemyState::kDying) {
-		// グリッチ点滅カラーの適用
+		// グリッチ点滅カラーの適用（面は黒のまま、エッジが激しく点滅）
 		static const std::array<Vector4, 5> kFlickerColors = {
 			Vector4{ 0.0f, 1.0f, 1.0f, 1.0f }, // シアン
 			Vector4{ 1.0f, 0.1f, 0.7f, 1.0f }, // マゼンタ
@@ -113,16 +131,14 @@ void EnemyBase::Draw() {
 			Vector4{ 0.0f, 0.8f, 1.0f, 1.0f }  // ネオンブルー
 		};
 
-		Vector4 originalColor = model_->GetColor();
 		Vector4 glitchColor = kFlickerColors[glitchFrameCount_ % kFlickerColors.size()];
-
-		model_->SetColor(glitchColor);
-		model_->Draw(&worldTransform_);
-		model_->SetColor(originalColor);
+		wireframeBody_->SetColor(glitchColor);
+		wireframeBody_->Draw();
+		wireframeBody_->SetColor(wireframeColor_);
 		return;
 	}
 
-	model_->Draw(&worldTransform_);
+	wireframeBody_->Draw();
 }
 
 void EnemyBase::OnCollision() {

@@ -55,6 +55,11 @@ public:
 	void CreateCustomMesh(const std::vector<Vector4>& vertices, const std::vector<uint32_t>& indices);
 
 	/// <summary>
+	/// 任意の頂点・ラインインデックス・面（三角形）インデックスからカスタムメッシュを生成
+	/// </summary>
+	void CreateCustomMesh(const std::vector<Vector4>& vertices, const std::vector<uint32_t>& lineIndices, const std::vector<uint32_t>& fillIndices);
+
+	/// <summary>
 	/// 動的ライン描画用のメッシュバッファを初期化
 	/// </summary>
 	/// <param name="maxLines">最大ライン本数</param>
@@ -108,6 +113,14 @@ public:
 	void SetDrawRatio(float ratio) { drawRatio_ = ratio; }
 	float GetDrawRatio() const { return drawRatio_; }
 
+	// 面のソリッド塗りつぶし設定（ワイヤーフレームの内側の面を塗りつぶす）
+	void SetFillEnabled(bool enable) { fillEnabled_ = enable; }
+	bool IsFillEnabled() const { return fillEnabled_; }
+	void SetFillColor(const Vector4& color);
+	// Z-fighting防止用の面縮小率（デフォルト 0.985f）
+	void SetFillScale(float scale) { fillScale_ = scale; }
+	float GetFillScale() const { return fillScale_; }
+
 	WorldTransform& GetWorldTransform() { return transform_; }
 
 private:
@@ -148,8 +161,20 @@ private:
 	uint32_t instanceCount_ = 1;
 	bool isInstanced_ = false;
 
+	// 面のソリッド塗りつぶし用リソース
+	bool fillEnabled_ = false;
+	float fillScale_ = 0.985f;
+	ComPtr<ID3D12Resource> fillIndexBuffer_;
+	D3D12_INDEX_BUFFER_VIEW fillIndexBufferView_{};
+	uint32_t fillIndexCount_ = 0;
+	ComPtr<ID3D12Resource> fillColorResource_;
+	MaterialData* fillMaterialData_ = nullptr;
+	ComPtr<ID3D12Resource> fillInstanceBuffer_;
+	InstanceData* mappedFillInstanceData_ = nullptr;
+
 private:
 	void CreateMeshBuffers(const std::vector<Vector4>& vertices, 
-						   const std::vector<uint32_t>& indices);
+						   const std::vector<uint32_t>& indices,
+						   const std::vector<uint32_t>& fillIndices = {});
 };
 

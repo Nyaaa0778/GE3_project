@@ -62,7 +62,7 @@ void WireframeRenderer::SetupCommonRenderState(bool depthEnable, BlendMode blend
 	key.cullMode = D3D12_CULL_MODE_NONE;
 	key.fillMode = D3D12_FILL_MODE_SOLID;
 	key.depthEnable = depthEnable;
-	key.depthWrite = depthEnable;
+	key.depthWrite = depthEnable && (blendMode != BlendMode::kAdd);
 	key.depthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 	key.topologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE;
 
@@ -76,4 +76,35 @@ void WireframeRenderer::SetupCommonRenderState(bool depthEnable, BlendMode blend
 	// プリミティブトポロジーをセット
 	dxCommon_->GetCommandList()->IASetPrimitiveTopology(
 		D3D_PRIMITIVE_TOPOLOGY_LINELIST);
+}
+
+/// <summary>
+/// 面のソリッド塗りつぶし描画設定（三角形リスト用）
+/// </summary>
+void WireframeRenderer::SetupSolidFillRenderState(bool depthEnable, BlendMode blendMode) {
+	auto* psoCache = PipelineStateCache::GetInstance();
+
+	// 描画キーの構築
+	PipelineDescKey key{};
+	key.vsBlob = vsBlob_.Get();
+	key.psBlob = psBlob_.Get();
+	key.inputLayout = InputLayoutType::kPosition;
+	key.blendMode = blendMode;
+	key.cullMode = D3D12_CULL_MODE_NONE;
+	key.fillMode = D3D12_FILL_MODE_SOLID;
+	key.depthEnable = depthEnable;
+	key.depthWrite = depthEnable && (blendMode != BlendMode::kAdd);
+	key.depthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+	key.topologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+
+	// キャッシュから PSO を取得
+	ID3D12PipelineState* pso = psoCache->GetOrCreate(key);
+
+	// ルートシグネチャをセット（重複発行スキップ）
+	psoCache->SetGraphicsRootSignature(dxCommon_->GetCommandList(), psoCache->GetCommonRootSignature());
+	// グラフィックスパイプラインステートをセット（重複発行スキップ）
+	psoCache->SetGraphicsPipelineState(dxCommon_->GetCommandList(), pso);
+	// プリミティブトポロジーをセット
+	dxCommon_->GetCommandList()->IASetPrimitiveTopology(
+		D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }

@@ -46,67 +46,151 @@ void CounterEnemy::Initialize(Object3d* model, Camera* camera, const Vector3& po
 }
 
 void CounterEnemy::InitializeVisuals() {
-	// 1. 本体外殻（正八面体ワイヤーフレーム）
+	// 1. 本体外殻（正八面体ワイヤーフレーム・黒面塗りつぶし）
 	bodyShell_ = std::make_unique<WireframeObject>();
 	bodyShell_->Initialize();
 	bodyShell_->CreateOctahedron(1.05f);
 	bodyShell_->SetCamera(camera_);
 	bodyShell_->SetColor({ 1.0f, 0.12f, 0.25f, 1.0f });
+	bodyShell_->SetFillEnabled(true);
+	bodyShell_->SetFillColor({ 0.0f, 0.0f, 0.0f, 1.0f });
 
-	// 2. 本体中心核（ボックスワイヤーフレーム）
+	// 2. 本体中心核（ボックスワイヤーフレーム・黒面塗りつぶし）
 	bodyCore_ = std::make_unique<WireframeObject>();
 	bodyCore_->Initialize();
 	bodyCore_->CreateBox({ 0.9f, 0.9f, 0.9f });
 	bodyCore_->SetCamera(camera_);
 	bodyCore_->SetColor({ 1.0f, 0.35f, 0.55f, 1.0f });
+	bodyCore_->SetFillEnabled(true);
+	bodyCore_->SetFillColor({ 0.0f, 0.0f, 0.0f, 1.0f });
 
-	// 3. 六角形エネルギーシールド（外枠六角形 + 内枠六角形 + 6本の放射スポーク）
+	// 3. 3重六角形ハニカムエネルギーシールド（半透明赤発光面＋高輝度ネオンエッジ）
 	shieldHex_ = std::make_unique<WireframeObject>();
 	shieldHex_->Initialize();
 
 	const int kSides = 6;
-	const float outerR = 1.75f;
-	const float innerR = 1.00f;
-	const float twoPi = 2.0f * std::numbers::pi_v<float>;
+	const float outerR = 1.55f;
+	const float midR   = 1.05f;
+	const float innerR = 0.55f;
+	const float twoPi  = 2.0f * std::numbers::pi_v<float>;
 
-	std::vector<Vector4> vertices;
-	std::vector<uint32_t> indices;
-	vertices.reserve(kSides * 2);
+	std::vector<Vector4> hexVerts;
+	std::vector<uint32_t> hexLineIndices;
+	std::vector<uint32_t> hexFillIndices;
+	hexVerts.reserve(1 + kSides * 3);
 
+	// 頂点0: 中心
+	hexVerts.push_back({ 0.0f, 0.0f, 0.0f, 1.0f });
+	// 頂点1..6: 外周六角形
 	for (int i = 0; i < kSides; ++i) {
 		float angle = (static_cast<float>(i) / static_cast<float>(kSides)) * twoPi + std::numbers::pi_v<float> / 6.0f;
-		vertices.push_back({ std::cos(angle) * outerR, std::sin(angle) * outerR, 0.0f, 1.0f });
+		hexVerts.push_back({ std::cos(angle) * outerR, std::sin(angle) * outerR, 0.0f, 1.0f });
 	}
+	// 頂点7..12: 中間六角形
 	for (int i = 0; i < kSides; ++i) {
 		float angle = (static_cast<float>(i) / static_cast<float>(kSides)) * twoPi + std::numbers::pi_v<float> / 6.0f;
-		vertices.push_back({ std::cos(angle) * innerR, std::sin(angle) * innerR, 0.0f, 1.0f });
+		hexVerts.push_back({ std::cos(angle) * midR, std::sin(angle) * midR, 0.0f, 1.0f });
 	}
+	// 頂点13..18: 内周六角形
+	for (int i = 0; i < kSides; ++i) {
+		float angle = (static_cast<float>(i) / static_cast<float>(kSides)) * twoPi + std::numbers::pi_v<float> / 6.0f;
+		hexVerts.push_back({ std::cos(angle) * innerR, std::sin(angle) * innerR, 0.0f, 1.0f });
+	}
+
+	const uint32_t outerBase = 1;
+	const uint32_t midBase   = 1 + kSides;
+	const uint32_t innerBase = 1 + kSides * 2;
 
 	for (uint32_t i = 0; i < static_cast<uint32_t>(kSides); ++i) {
 		uint32_t next = (i + 1) % static_cast<uint32_t>(kSides);
-		indices.push_back(i);
-		indices.push_back(next);
-		indices.push_back(static_cast<uint32_t>(kSides) + i);
-		indices.push_back(static_cast<uint32_t>(kSides) + next);
-		indices.push_back(i);
-		indices.push_back(static_cast<uint32_t>(kSides) + i);
+		// 3重の六角形リングライン
+		hexLineIndices.push_back(outerBase + i); hexLineIndices.push_back(outerBase + next);
+		hexLineIndices.push_back(midBase + i);   hexLineIndices.push_back(midBase + next);
+		hexLineIndices.push_back(innerBase + i); hexLineIndices.push_back(innerBase + next);
+		// 6本の放射リブ（外周〜中心）
+		hexLineIndices.push_back(outerBase + i); hexLineIndices.push_back(0);
+		// ハニカム斜めトラス（外周と中間を斜めに結ぶ）
+		hexLineIndices.push_back(outerBase + i); hexLineIndices.push_back(midBase + next);
+
+		// 面（六角形ファン）
+		hexFillIndices.push_back(0);
+		hexFillIndices.push_back(outerBase + i);
+		hexFillIndices.push_back(outerBase + next);
 	}
 
-	shieldHex_->CreateCustomMesh(vertices, indices);
+	shieldHex_->CreateCustomMesh(hexVerts, hexLineIndices, hexFillIndices);
 	shieldHex_->SetCamera(camera_);
-	shieldHex_->SetColor({ 1.0f, 0.15f, 0.30f, 1.0f });
+	shieldHex_->SetBlendMode(BlendMode::kAdd);
+	shieldHex_->SetColor({ 1.0f, 0.15f, 0.25f, 1.0f });
+	shieldHex_->SetFillEnabled(true);
+	shieldHex_->SetFillScale(1.0f);
+	shieldHex_->SetFillColor({ 1.0f, 0.06f, 0.15f, 0.32f });
 
-	// 4. 外周警告リング
+	// 4. 逆回転する六芒星（ダビデの星）エネルギーフレーム
+	shieldStar_ = std::make_unique<WireframeObject>();
+	shieldStar_->Initialize();
+	{
+		const float starR = 1.45f;
+		std::vector<Vector4> starVerts;
+		std::vector<uint32_t> starIndices;
+		for (int i = 0; i < 6; ++i) {
+			float angle = (static_cast<float>(i) / 6.0f) * twoPi;
+			starVerts.push_back({ std::cos(angle) * starR, std::sin(angle) * starR, 0.0f, 1.0f });
+		}
+		// 正三角形1 (0-2-4) と 逆正三角形2 (1-3-5)
+		starIndices = {
+			0, 2,  2, 4,  4, 0,
+			1, 3,  3, 5,  5, 1
+		};
+		shieldStar_->CreateCustomMesh(starVerts, starIndices);
+	}
+	shieldStar_->SetCamera(camera_);
+	shieldStar_->SetBlendMode(BlendMode::kAdd);
+	shieldStar_->SetColor({ 1.0f, 0.35f, 0.15f, 0.95f });
+
+	// 5. 外周警告リング（シンプルな円リング）
 	shieldOuterRing_ = std::make_unique<WireframeObject>();
 	shieldOuterRing_->Initialize();
-	shieldOuterRing_->CreateRing(2.05f, 32, 0);
+	shieldOuterRing_->CreateRing(1.75f, 32, 0);
 	shieldOuterRing_->SetCamera(camera_);
-	shieldOuterRing_->SetColor({ 1.0f, 0.25f, 0.70f, 0.95f });
+	shieldOuterRing_->SetBlendMode(BlendMode::kAdd);
+	shieldOuterRing_->SetColor({ 1.0f, 0.20f, 0.55f, 1.0f });
+
+	// 6. 外側へ広がり続けるエネルギー波紋リング（パルスリング）
+	shieldPulseRing_ = std::make_unique<WireframeObject>();
+	shieldPulseRing_->Initialize();
+	shieldPulseRing_->CreateRing(1.0f, 24, 0);
+	shieldPulseRing_->SetCamera(camera_);
+	shieldPulseRing_->SetBlendMode(BlendMode::kAdd);
+	shieldPulseRing_->SetColor({ 1.0f, 0.15f, 0.25f, 0.9f });
+
+	// 7. 中央のカウンター警告「×」マーク（ガード中＝撃つと危険！を直感的に表示）
+	shieldCross_ = std::make_unique<WireframeObject>();
+	shieldCross_->Initialize();
+	{
+		const float d = 0.55f;
+		const float t = 0.07f; // 二重線で太く見せるオフセット
+		std::vector<Vector4> crossVerts = {
+			{-d, -d + t, 0.0f, 1.0f}, { d - t,  d, 0.0f, 1.0f},
+			{-d + t, -d, 0.0f, 1.0f}, { d,  d - t, 0.0f, 1.0f},
+			{-d,  d - t, 0.0f, 1.0f}, { d - t, -d, 0.0f, 1.0f},
+			{-d + t,  d, 0.0f, 1.0f}, { d, -d + t, 0.0f, 1.0f},
+		};
+		std::vector<uint32_t> crossIndices = {
+			0, 1,  2, 3,
+			4, 5,  6, 7
+		};
+		shieldCross_->CreateCustomMesh(crossVerts, crossIndices);
+	}
+	shieldCross_->SetCamera(camera_);
+	shieldCross_->SetBlendMode(BlendMode::kAdd);
+	shieldCross_->SetColor({ 1.0f, 0.85f, 0.85f, 1.0f });
 
 	// 出現直後から盾をフル展開
 	shieldScale_ = 1.0f;
 	shieldRotZ_ = 0.0f;
 	ringRotZ_ = 0.0f;
+	pulsePhase_ = 0.0f;
 }
 
 void CounterEnemy::Update() {
@@ -201,15 +285,18 @@ void CounterEnemy::UpdateStance(float dt) {
 
 	switch (stance_) {
 	case Stance::kCounterStance:
-		// カウンター構え中：盾の縁から赤いエネルギー粒子がゆらめく
-		if (Random::RangeInt(0, 3) == 0) {
-			Vector3 shieldPos = worldTransform_.GetWorldPosition() + Vector3{ 0.0f, 0.0f, -1.5f };
+		// カウンター構え中：バリアの縁から赤いエネルギー火花が派手にゆらめく
+		if (Random::RangeInt(0, 1) == 0) {
+			Vector3 shieldPos = worldTransform_.GetWorldPosition() + Vector3{ 0.0f, 0.0f, -1.45f };
 			float angle = Random::RangeFloat(0.0f, 6.2831853f);
-			Vector3 pPos = shieldPos + Vector3{ std::cos(angle) * 1.65f, std::sin(angle) * 1.65f, 0.0f };
-			Vector3 vel = { std::cos(angle) * 1.2f, std::sin(angle) * 1.2f, -1.5f };
+			Vector3 pPos = shieldPos + Vector3{ std::cos(angle) * 1.55f, std::sin(angle) * 1.55f, 0.0f };
+			Vector3 vel = { std::cos(angle) * 2.0f, std::sin(angle) * 2.0f, -2.0f };
+			Vector4 pCol = (Random::RangeInt(0, 2) == 0)
+				? Vector4{ 1.0f, 0.65f, 0.20f, 0.95f }  // オレンジ火花
+				: Vector4{ 1.0f, 0.12f, 0.28f, 0.95f }; // クリムゾンレッド
 			ParticleManager::GetInstance()->Emit(
 				"CircleParticle", pPos, vel,
-				{ 1.0f, 0.15f, 0.30f, 0.85f }, { 0.13f, 0.13f, 0.13f }, 0.22f, 1);
+				pCol, { 0.18f, 0.18f, 0.18f }, 0.26f, 1);
 		}
 
 		// 一定時間カウンター待ちしたら、プレイヤーへ攻撃するため盾を解除する！
@@ -310,48 +397,93 @@ void CounterEnemy::UpdateVisuals(float dt) {
 
 	// エネルギーシールド（盾）の更新
 	float targetScale = (stance_ == Stance::kCounterStance) ? 1.0f : 0.0f;
-	float pulse = 0.5f + 0.5f * std::sin(totalTime_ * 12.0f);
-	Vector4 hexColor = { 1.0f, 0.10f + 0.12f * pulse, 0.25f + 0.35f * pulse, 1.0f };
-	Vector4 ringColor = { 1.0f, 0.25f, 0.75f, 0.95f };
+	float pulse = 0.5f + 0.5f * std::sin(totalTime_ * 14.0f);
+	float slowPulse = 0.5f + 0.5f * std::sin(totalTime_ * 6.0f);
+	Vector4 hexColor = { 1.0f, 0.15f + 0.20f * pulse, 0.22f + 0.30f * pulse, 1.0f };
+	Vector4 hexFillColor = { 1.0f, 0.05f + 0.06f * pulse, 0.12f + 0.08f * pulse, 0.28f + 0.16f * slowPulse };
+	Vector4 starColor = { 1.0f, 0.45f + 0.30f * pulse, 0.15f, 1.0f };
+	Vector4 ringColor = { 1.0f, 0.18f, 0.48f, 1.0f };
+	Vector4 crossColor = (std::sin(totalTime_ * 18.0f) > 0.0f)
+		? Vector4{ 1.0f, 0.92f, 0.92f, 1.0f }
+		: Vector4{ 1.0f, 0.18f, 0.22f, 0.95f };
 
 	if (stance_ == Stance::kCounterStance) {
-		shieldRotZ_ += 1.8f * dt;
-		ringRotZ_ -= 3.2f * dt;
+		shieldRotZ_ += 1.6f * dt;
+		ringRotZ_ -= 3.6f * dt;
+		pulsePhase_ += dt * 1.65f; // 約0.6秒ごとに外側へ波紋が広がる
+		if (pulsePhase_ >= 1.0f) {
+			pulsePhase_ -= 1.0f;
+		}
 	} else {
-		shieldRotZ_ += 4.0f * dt;
-		ringRotZ_ -= 4.0f * dt;
-		hexColor = { 0.2f, 0.9f, 1.0f, 0.6f };
-		ringColor = { 0.2f, 0.9f, 1.0f, 0.6f };
+		shieldRotZ_ += 4.5f * dt;
+		ringRotZ_ -= 4.5f * dt;
+		hexColor = { 0.2f, 0.9f, 1.0f, 0.5f };
+		hexFillColor = { 0.1f, 0.7f, 1.0f, 0.12f };
+		starColor = { 0.2f, 0.9f, 1.0f, 0.5f };
+		ringColor = { 0.2f, 0.9f, 1.0f, 0.5f };
+		crossColor = { 0.2f, 0.9f, 1.0f, 0.0f };
 	}
 
-	// カウンター発動瞬間：純白フラッシュ＆バウンス拡大！
+	// カウンター発動瞬間：純白＆ゴールドの大フラッシュ＆強力バウンス拡大！
 	float bounceBoost = 0.0f;
 	if (reflectFlashTimer_ > 0.0f) {
 		float flashT = reflectFlashTimer_ / kReflectFlashDuration;
-		bounceBoost = 0.40f * flashT;
+		bounceBoost = 0.55f * flashT;
 		hexColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-		ringColor = { 1.0f, 0.95f, 0.60f, 1.0f };
+		hexFillColor = { 1.0f, 0.95f, 0.75f, 0.65f * flashT + 0.25f };
+		starColor = { 1.0f, 0.95f, 0.40f, 1.0f };
+		ringColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+		crossColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 	}
 
 	shieldScale_ += (targetScale - shieldScale_) * (std::min)(1.0f, dt * 18.0f);
-	float finalScale = (std::max)(0.0f, shieldScale_ + bounceBoost);
+	float breathe = (stance_ == Stance::kCounterStance) ? (1.0f + 0.04f * std::sin(totalTime_ * 8.0f)) : 1.0f;
+	float finalScale = (std::max)(0.0f, shieldScale_ * breathe + bounceBoost);
 
-	Vector3 shieldWorldPos = myPos + Vector3{ 0.0f, 0.0f, -1.5f };
+	Vector3 shieldWorldPos = myPos + Vector3{ 0.0f, 0.0f, -1.45f };
 
 	if (shieldHex_) {
 		shieldHex_->SetPosition(shieldWorldPos);
 		shieldHex_->SetRotation({ 0.0f, 0.0f, shieldRotZ_ });
 		shieldHex_->SetScale({ finalScale, finalScale, finalScale });
 		shieldHex_->SetColor(hexColor);
+		shieldHex_->SetFillColor(hexFillColor);
 		shieldHex_->Update();
 	}
 
+	if (shieldStar_) {
+		shieldStar_->SetPosition(shieldWorldPos + Vector3{ 0.0f, 0.0f, -0.04f });
+		shieldStar_->SetRotation({ 0.0f, 0.0f, -shieldRotZ_ * 1.4f });
+		shieldStar_->SetScale({ finalScale, finalScale, finalScale });
+		shieldStar_->SetColor(starColor);
+		shieldStar_->Update();
+	}
+
 	if (shieldOuterRing_) {
-		shieldOuterRing_->SetPosition(shieldWorldPos);
+		shieldOuterRing_->SetPosition(shieldWorldPos + Vector3{ 0.0f, 0.0f, -0.06f });
 		shieldOuterRing_->SetRotation({ 0.0f, 0.0f, ringRotZ_ });
 		shieldOuterRing_->SetScale({ finalScale, finalScale, finalScale });
 		shieldOuterRing_->SetColor(ringColor);
 		shieldOuterRing_->Update();
+	}
+
+	if (shieldPulseRing_) {
+		float waveScale = finalScale * (0.55f + pulsePhase_ * 1.45f);
+		float waveAlpha = (1.0f - pulsePhase_) * (1.0f - pulsePhase_) * 0.95f * shieldScale_;
+		shieldPulseRing_->SetPosition(shieldWorldPos + Vector3{ 0.0f, 0.0f, -0.10f });
+		shieldPulseRing_->SetRotation({ 0.0f, 0.0f, shieldRotZ_ * 0.5f });
+		shieldPulseRing_->SetScale({ waveScale, waveScale, waveScale });
+		shieldPulseRing_->SetColor({ 1.0f, 0.22f, 0.30f, waveAlpha });
+		shieldPulseRing_->Update();
+	}
+
+	if (shieldCross_) {
+		float crossScale = finalScale * (0.95f + 0.10f * pulse);
+		shieldCross_->SetPosition(shieldWorldPos + Vector3{ 0.0f, 0.0f, -0.12f });
+		shieldCross_->SetRotation({ 0.0f, 0.0f, 0.0f });
+		shieldCross_->SetScale({ crossScale, crossScale, crossScale });
+		shieldCross_->SetColor(crossColor);
+		shieldCross_->Update();
 	}
 }
 
@@ -390,13 +522,22 @@ void CounterEnemy::Draw() {
 		bodyCore_->Draw();
 	}
 
-	// 盾・警告リングの描画
+	// 盾・警告リング・波紋・警告「×」マークの描画
 	if (shieldScale_ > 0.02f) {
 		if (shieldHex_) {
 			shieldHex_->Draw();
 		}
+		if (shieldStar_) {
+			shieldStar_->Draw();
+		}
 		if (shieldOuterRing_) {
 			shieldOuterRing_->Draw();
+		}
+		if (shieldPulseRing_ && stance_ == Stance::kCounterStance) {
+			shieldPulseRing_->Draw();
+		}
+		if (shieldCross_ && stance_ == Stance::kCounterStance) {
+			shieldCross_->Draw();
 		}
 	}
 }

@@ -126,9 +126,13 @@ private:
 	// 本体＆エネルギーシールド（盾）ビジュアル（独自WireframeObjectで色変化を確実に反映）
 	std::unique_ptr<WireframeObject> bodyShell_;
 	std::unique_ptr<WireframeObject> bodyCore_;
-	std::unique_ptr<WireframeObject> shieldHex_;
-	std::unique_ptr<WireframeObject> shieldOuterRing_;
+	std::unique_ptr<WireframeObject> shieldHex_;       // 3重六角形ハニカムバリア（半透明赤発光面＋エッジ）
+	std::unique_ptr<WireframeObject> shieldStar_;      // 逆回転する六芒星エネルギーフレーム
+	std::unique_ptr<WireframeObject> shieldOuterRing_; // 外周ノッチ付き警告アーマーリング
+	std::unique_ptr<WireframeObject> shieldPulseRing_; // 外側へ広がり続けるエネルギー波紋リング
+	std::unique_ptr<WireframeObject> shieldCross_;     // 中央のカウンター警告「×」マーク
 	float shieldScale_ = 1.0f;
 	float shieldRotZ_ = 0.0f;
 	float ringRotZ_ = 0.0f;
+	float pulsePhase_ = 0.0f;
 };

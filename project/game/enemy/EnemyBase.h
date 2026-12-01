@@ -1,12 +1,15 @@
 #pragma once
 
+#include <memory>
 #include <Vector3.h>
+#include <Vector4.h>
 
 #include "WorldTransform.h"
 #include "Collider.h"
 
 class Object3d;
 class Camera;
+class WireframeObject;
 
 class EnemyBase : public Collider {
 public:
@@ -17,7 +20,8 @@ public:
 	};
 
 public:
-	virtual ~EnemyBase() = default;
+	EnemyBase();
+	virtual ~EnemyBase();
 
 	virtual void Initialize(Object3d* model, Camera* camera, const Vector3& pos);
 	virtual void Update();
@@ -68,8 +72,12 @@ protected:
 	// ワールド変換データ
 	WorldTransform worldTransform_;
 
-	// モデル
+	// モデル（互換性維持用・描画はワイヤーフレームを使用）
 	Object3d* model_ = nullptr;
+
+	// 本体ワイヤーフレーム（黒面塗りつぶし＋ネオンエッジ）
+	std::unique_ptr<WireframeObject> wireframeBody_;
+	Vector4 wireframeColor_ = { 1.0f, 0.25f, 0.35f, 1.0f };
 
 	// カメラ
 	Camera* camera_ = nullptr;

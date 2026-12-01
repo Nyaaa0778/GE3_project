@@ -25,6 +25,14 @@ WireframeObject::~WireframeObject() {
 		colorResource_->Unmap(0, nullptr);
 		materialData_ = nullptr;
 	}
+	if (mappedFillInstanceData_ && fillInstanceBuffer_) {
+		fillInstanceBuffer_->Unmap(0, nullptr);
+		mappedFillInstanceData_ = nullptr;
+	}
+	if (fillMaterialData_ && fillColorResource_) {
+		fillColorResource_->Unmap(0, nullptr);
+		fillMaterialData_ = nullptr;
+	}
 }
 
 void WireframeObject::Initialize() {
@@ -34,7 +42,7 @@ void WireframeObject::Initialize() {
 	transform_.Initialize();
 	// デフォルトカメラの取得（設定されていれば）
 	camera_ = wireframeRenderer_->GetDefaultCamera();
-	// マテリアル用定数バッファの作成 (PS b1)
+	// マテリアル用定数バッファの作成 (PS b0)
 	auto dxCommon = DirectXCommon::GetInstance();
 	colorResource_ = dxCommon->CreateBufferResource(sizeof(MaterialData));
 	colorResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
@@ -46,6 +54,27 @@ void WireframeObject::Initialize() {
 		materialData_->fogFar = 0.0f;
 		materialData_->pad[0] = 0.0f;
 		materialData_->pad[1] = 0.0f;
+	}
+
+	// 面の塗りつぶし用マテリアル定数バッファの作成（デフォルトは黒）
+	fillColorResource_ = dxCommon->CreateBufferResource(sizeof(MaterialData));
+	fillColorResource_->Map(0, nullptr, reinterpret_cast<void**>(&fillMaterialData_));
+	if (fillMaterialData_)
+	{
+		fillMaterialData_->color = Vector4(0.0f, 0.0f, 0.0f, 1.0f);
+		fillMaterialData_->fogNear = 0.0f;
+		fillMaterialData_->fogFar = 0.0f;
+		fillMaterialData_->pad[0] = 0.0f;
+		fillMaterialData_->pad[1] = 0.0f;
+	}
+
+	// 面の塗りつぶし用インスタンスバッファ（単体描画用）
+	fillInstanceBuffer_ = dxCommon->CreateBufferResource(sizeof(InstanceData));
+	fillInstanceBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&mappedFillInstanceData_));
+	if (mappedFillInstanceData_)
+	{
+		mappedFillInstanceData_[0].WVP = MakeIdentityMatrix();
+		mappedFillInstanceData_[0].color = {1.0f, 1.0f, 1.0f, 1.0f};
 	}
 
 	// デフォルトは1インスタンス用バッファを作成（単体描画用）
@@ -71,6 +100,12 @@ void WireframeObject::Update() {
 		mappedInstanceData_[0].color = {1.0f, 1.0f, 1.0f, 1.0f};
 		instanceCount_ = 1;
 	}
+	if (mappedFillInstanceData_)
+	{
+		Matrix4x4 fillWorld = MakeScaleMatrix({fillScale_, fillScale_, fillScale_}) * transform_.matWorld;
+		mappedFillInstanceData_[0].WVP = fillWorld * viewProjectionMatrix;
+		mappedFillInstanceData_[0].color = {1.0f, 1.0f, 1.0f, 1.0f};
+	}
 }
 void WireframeObject::Draw() {
 	if (indexCount_ == 0 || !vertexBuffer_ || !indexBuffer_ || !instanceBuffer_ || instanceCount_ == 0 || drawRatio_ <= 0.0001f)
@@ -93,10 +128,22 @@ void WireframeObject::Draw() {
 		mappedInstanceData_[0].color = {1.0f, 1.0f, 1.0f, 1.0f};
 	}
 
-	// 共通描画設定（シーン側で呼ぶ必要をなくす）
+	auto commandList = DirectXCommon::GetInstance()->GetCommandList();
+
+	// 1. 面のソリッド塗りつぶし描画（有効時かつ単体描画時：先に黒面を描画して背景・裏側ラインを遮蔽）
+	if (fillEnabled_ && !isInstanced_ && fillIndexCount_ > 0 && fillIndexBuffer_ && fillInstanceBuffer_ && fillColorResource_)
+	{
+		wireframeRenderer_->SetupSolidFillRenderState(depthEnable_, blendMode_);
+		commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
+		commandList->IASetIndexBuffer(&fillIndexBufferView_);
+		commandList->SetGraphicsRootShaderResourceView(kRootParamInstanceData, fillInstanceBuffer_->GetGPUVirtualAddress());
+		commandList->SetGraphicsRootConstantBufferView(kRootParamMaterialOrParams, fillColorResource_->GetGPUVirtualAddress());
+		commandList->DrawIndexedInstanced(fillIndexCount_, 1, 0, 0, 0);
+	}
+
+	// 2. ワイヤーフレームライン描画
 	wireframeRenderer_->SetupCommonRenderState(depthEnable_, blendMode_);
 
-	auto commandList = DirectXCommon::GetInstance()->GetCommandList();
 	// 頂点バッファ・インデックスバッファをセット
 	commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
 	commandList->IASetIndexBuffer(&indexBufferView_);
@@ -113,14 +160,25 @@ void WireframeObject::SetColor(const Vector4& color) {
 		materialData_->color = color;
 	}
 }
+void WireframeObject::SetFillColor(const Vector4& color) {
+	if (fillMaterialData_)
+	{
+		fillMaterialData_->color = color;
+	}
+}
 void WireframeObject::SetFog(float fogNear, float fogFar) {
 	if (materialData_)
 	{
 		materialData_->fogNear = fogNear;
 		materialData_->fogFar = fogFar;
 	}
+	if (fillMaterialData_)
+	{
+		fillMaterialData_->fogNear = fogNear;
+		fillMaterialData_->fogFar = fogFar;
+	}
 }
-void WireframeObject::CreateMeshBuffers(const std::vector<Vector4>& vertices, const std::vector<uint32_t>& indices) {
+void WireframeObject::CreateMeshBuffers(const std::vector<Vector4>& vertices, const std::vector<uint32_t>& indices, const std::vector<uint32_t>& fillIndices) {
 	if (mappedVertexData_ && vertexBuffer_) {
 		vertexBuffer_->Unmap(0, nullptr);
 		mappedVertexData_ = nullptr;
@@ -147,6 +205,24 @@ void WireframeObject::CreateMeshBuffers(const std::vector<Vector4>& vertices, co
 	indexBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&indexData));
 	std::memcpy(indexData, indices.data(), indexBufferSize);
 	indexCount_ = static_cast<uint32_t>(indices.size());
+
+	// --- 面（三角形）インデックスバッファ作成（指定がある場合） ---
+	if (!fillIndices.empty()) {
+		size_t fillIndexBufferSize = sizeof(uint32_t) * fillIndices.size();
+		fillIndexBuffer_ = dxCommon->CreateBufferResource(fillIndexBufferSize);
+		fillIndexBufferView_.BufferLocation = fillIndexBuffer_->GetGPUVirtualAddress();
+		fillIndexBufferView_.SizeInBytes = static_cast<UINT>(fillIndexBufferSize);
+		fillIndexBufferView_.Format = DXGI_FORMAT_R32_UINT;
+		uint32_t* fillIndexData = nullptr;
+		fillIndexBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&fillIndexData));
+		std::memcpy(fillIndexData, fillIndices.data(), fillIndexBufferSize);
+		fillIndexBuffer_->Unmap(0, nullptr);
+		fillIndexCount_ = static_cast<uint32_t>(fillIndices.size());
+	} else {
+		fillIndexBuffer_.Reset();
+		fillIndexBufferView_ = {};
+		fillIndexCount_ = 0;
+	}
 }
 
 void WireframeObject::CreateDynamicLineMesh(uint32_t maxLines) {
@@ -261,7 +337,17 @@ void WireframeObject::CreateBox(const Vector3& size) {
 		0, 4, 1, 5, 2, 6, 3, 7, // 手前と奥をつなぐ4辺
 	};
 
-	CreateMeshBuffers(vertices, indices);
+	// 6面（12三角形 = 36インデックス）
+	std::vector<uint32_t> fillIndices = {
+		0, 1, 2,  0, 2, 3, // 手前 (-Z)
+		4, 6, 5,  4, 7, 6, // 奥 (+Z)
+		4, 5, 1,  4, 1, 0, // 左 (-X)
+		3, 2, 6,  3, 6, 7, // 右 (+X)
+		1, 5, 6,  1, 6, 2, // 上 (+Y)
+		4, 0, 3,  4, 3, 7, // 下 (-Y)
+	};
+
+	CreateMeshBuffers(vertices, indices, fillIndices);
 }
 
 
@@ -377,7 +463,30 @@ void WireframeObject::CreateIcosahedron(float radius) {
 		}
 	}
 
-	CreateMeshBuffers(vertices, indices);
+	// 20面の三角形（3頂点すべての辺長が targetDistSq と一致する組）
+	auto isEdge = [&](size_t u, size_t v) {
+		float dx = vertices[u].x - vertices[v].x;
+		float dy = vertices[u].y - vertices[v].y;
+		float dz = vertices[u].z - vertices[v].z;
+		float distSq = dx * dx + dy * dy + dz * dz;
+		return std::abs(distSq - targetDistSq) < epsilon;
+	};
+	std::vector<uint32_t> fillIndices;
+	fillIndices.reserve(60);
+	for (size_t i = 0; i < vertices.size(); ++i) {
+		for (size_t j = i + 1; j < vertices.size(); ++j) {
+			if (!isEdge(i, j)) continue;
+			for (size_t k = j + 1; k < vertices.size(); ++k) {
+				if (isEdge(i, k) && isEdge(j, k)) {
+					fillIndices.push_back(static_cast<uint32_t>(i));
+					fillIndices.push_back(static_cast<uint32_t>(j));
+					fillIndices.push_back(static_cast<uint32_t>(k));
+				}
+			}
+		}
+	}
+
+	CreateMeshBuffers(vertices, indices, fillIndices);
 }
 
 void WireframeObject::CreateDodecahedron(float radius) {
@@ -432,7 +541,51 @@ void WireframeObject::CreateDodecahedron(float radius) {
 		}
 	}
 
-	CreateMeshBuffers(vertices, indices);
+	// 12面の正五角形をファン分割（12面 × 3三角形 = 36三角形）
+	// 正十二面体の面法線方向は正二十面体の12頂点方向と一致する
+	std::vector<Vector3> faceNormals = {
+		{-1.0f,  phi, 0.0f}, { 1.0f,  phi, 0.0f}, {-1.0f, -phi, 0.0f}, { 1.0f, -phi, 0.0f},
+		{ 0.0f, -1.0f,  phi}, { 0.0f,  1.0f,  phi}, { 0.0f, -1.0f, -phi}, { 0.0f,  1.0f, -phi},
+		{ phi, 0.0f, -1.0f}, { phi, 0.0f,  1.0f}, {-phi, 0.0f, -1.0f}, {-phi, 0.0f,  1.0f}
+	};
+	std::vector<uint32_t> fillIndices;
+	fillIndices.reserve(108);
+	for (const auto& rawN : faceNormals) {
+		Vector3 n = Normalize(rawN);
+		// 内積が最大となる上位5頂点を抽出
+		std::vector<std::pair<float, uint32_t>> dots;
+		dots.reserve(vertices.size());
+		for (uint32_t vi = 0; vi < static_cast<uint32_t>(vertices.size()); ++vi) {
+			float d = vertices[vi].x * n.x + vertices[vi].y * n.y + vertices[vi].z * n.z;
+			dots.push_back({d, vi});
+		}
+		std::partial_sort(dots.begin(), dots.begin() + 5, dots.end(),
+			[](const auto& lhs, const auto& rhs) { return lhs.first > rhs.first; });
+
+		// 5頂点を面上の角度順にソート
+		Vector3 refUp = (std::abs(n.y) < 0.9f) ? Vector3{0.0f, 1.0f, 0.0f} : Vector3{1.0f, 0.0f, 0.0f};
+		Vector3 tangent = Normalize(Cross(refUp, n));
+		Vector3 bitangent = Cross(n, tangent);
+
+		std::vector<std::pair<float, uint32_t>> ring;
+		ring.reserve(5);
+		for (int k = 0; k < 5; ++k) {
+			uint32_t vi = dots[k].second;
+			float x = vertices[vi].x * tangent.x + vertices[vi].y * tangent.y + vertices[vi].z * tangent.z;
+			float y = vertices[vi].x * bitangent.x + vertices[vi].y * bitangent.y + vertices[vi].z * bitangent.z;
+			ring.push_back({std::atan2(y, x), vi});
+		}
+		std::sort(ring.begin(), ring.end(),
+			[](const auto& lhs, const auto& rhs) { return lhs.first < rhs.first; });
+
+		for (int k = 1; k + 1 < 5; ++k) {
+			fillIndices.push_back(ring[0].second);
+			fillIndices.push_back(ring[k].second);
+			fillIndices.push_back(ring[k + 1].second);
+		}
+	}
+
+	CreateMeshBuffers(vertices, indices, fillIndices);
 }
 
 void WireframeObject::CreateOctahedron(float radius) {
@@ -451,7 +604,13 @@ void WireframeObject::CreateOctahedron(float radius) {
 		2, 4,  4, 3,  3, 5,  5, 2  // YZ
 	};
 
-	CreateMeshBuffers(vertices, indices);
+	// 8面の三角形（24インデックス）
+	std::vector<uint32_t> fillIndices = {
+		2, 0, 4,  2, 4, 1,  2, 1, 5,  2, 5, 0, // 上半分
+		3, 4, 0,  3, 1, 4,  3, 5, 1,  3, 0, 5  // 下半分
+	};
+
+	CreateMeshBuffers(vertices, indices, fillIndices);
 }
 
 void WireframeObject::CreateRing(float radius, uint32_t subdivision, int axis) {
@@ -484,6 +643,10 @@ void WireframeObject::CreateRing(float radius, uint32_t subdivision, int axis) {
 
 void WireframeObject::CreateCustomMesh(const std::vector<Vector4>& vertices, const std::vector<uint32_t>& indices) {
 	CreateMeshBuffers(vertices, indices);
+}
+
+void WireframeObject::CreateCustomMesh(const std::vector<Vector4>& vertices, const std::vector<uint32_t>& lineIndices, const std::vector<uint32_t>& fillIndices) {
+	CreateMeshBuffers(vertices, lineIndices, fillIndices);
 }
 
 

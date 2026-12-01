@@ -1,10 +1,14 @@
 #include "FormationDroneEnemy.h"
+#include "WireframeObject.h"
 
 #include <MathUtility.h>
 #include <TimeManager.h>
 #include <cmath>
 
 using namespace MathUtility;
+
+FormationDroneEnemy::FormationDroneEnemy() = default;
+FormationDroneEnemy::~FormationDroneEnemy() = default;
 
 void FormationDroneEnemy::Initialize(Object3d* model, Camera* camera, const Vector3& basePos, const FormationConfig& config) {
 	// 基底クラスの初期化
@@ -22,9 +26,32 @@ void FormationDroneEnemy::Initialize(Object3d* model, Camera* camera, const Vect
 	worldTransform_.scale = { 0.6f, 0.6f, 0.6f };
 	baseScale_ = worldTransform_.scale;
 
+	// 幾何学ドローンビジュアル（黒面塗りつぶし＋ネオンアンバーエッジ）
+	wireframeColor_ = { 1.0f, 0.45f, 0.12f, 1.0f };
+	if (wireframeBody_) {
+		wireframeBody_->CreateOctahedron(1.15f);
+		wireframeBody_->SetColor(wireframeColor_);
+		wireframeBody_->SetFillEnabled(true);
+		wireframeBody_->SetFillColor({ 0.0f, 0.0f, 0.0f, 1.0f });
+		wireframeBody_->GetWorldTransform().scale = { 1.0f, 0.70f, 1.45f };
+	}
+
+	droneRing_ = std::make_unique<WireframeObject>();
+	droneRing_->Initialize();
+	droneRing_->CreateRing(1.30f, 20, 0);
+	droneRing_->SetCamera(camera_);
+	droneRing_->SetColor({ 1.0f, 0.80f, 0.20f, 0.90f });
+	droneRing_->GetWorldTransform().parent = &worldTransform_;
+
 	// 初期位置の設定
 	worldTransform_.translation = CalculatePosition(0.0f);
 	worldTransform_.UpdateMatrix();
+	if (wireframeBody_) {
+		wireframeBody_->Update();
+	}
+	if (droneRing_) {
+		droneRing_->Update();
+	}
 }
 
 void FormationDroneEnemy::Update() {
@@ -53,8 +80,38 @@ void FormationDroneEnemy::Update() {
 	Vector3 velocity = newPos - prevPos;
 	UpdateRotation(velocity);
 
-	// 基底クラスの更新（行列更新・モデル更新）
+	// 基底クラスの更新（行列更新・ワイヤーフレーム本体更新）
 	EnemyBase::Update();
+
+	// ドローン本体のロールスピン＆リング回転
+	if (wireframeBody_) {
+		wireframeBody_->GetWorldTransform().rotation.z = elapsedTime_ * 3.2f;
+		wireframeBody_->Update();
+	}
+	if (droneRing_) {
+		auto& tf = droneRing_->GetWorldTransform();
+		tf.rotation = { elapsedTime_ * 2.2f, elapsedTime_ * 3.0f, 0.0f };
+		droneRing_->Update();
+	}
+}
+
+void FormationDroneEnemy::Draw() {
+	if (state_ == EnemyState::kDead) {
+		return;
+	}
+
+	// 死亡演出中は基底クラスのグリッチ描画を使用
+	if (state_ == EnemyState::kDying) {
+		EnemyBase::Draw();
+		return;
+	}
+
+	if (wireframeBody_) {
+		wireframeBody_->Draw();
+	}
+	if (droneRing_) {
+		droneRing_->Draw();
+	}
 }
 
 void FormationDroneEnemy::OnCollision() {

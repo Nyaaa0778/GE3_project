@@ -1,7 +1,9 @@
 #pragma once
+#include <memory>
 #include "EnemyBase.h"
 
 class Player;
+class WireframeObject;
 
 class RusherEnemy : public EnemyBase {
 private:
@@ -14,6 +16,9 @@ private:
 	Phase phase_ = Phase::kIdle;
 
 public:
+	RusherEnemy();
+	~RusherEnemy() override;
+
 	/// <summary>
 	/// 初期化
 	/// </summary>
@@ -23,6 +28,11 @@ public:
 	/// 更新
 	/// </summary>
 	void Update() override;
+
+	/// <summary>
+	/// 描画
+	/// </summary>
+	void Draw() override;
 
 	/// <summary>
 	/// 衝突時の処理
@@ -62,5 +72,13 @@ private:
 	// 突進タイマー
 	float rushTimer_ = 0.0f;
 	static constexpr float kMaxRushTime = 1.5f; // 1.5秒間突進
+
+	// 幾何学ワイヤーフレームビジュアル用
+	void InitializeVisuals();
+	void UpdateVisuals(float dt);
+
+	std::unique_ptr<WireframeObject> subFrame_;
+	std::unique_ptr<WireframeObject> orbitRing_;
+	float visualTime_ = 0.0f;
 };
 

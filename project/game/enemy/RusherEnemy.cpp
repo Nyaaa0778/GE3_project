@@ -1,9 +1,14 @@
 #include "RusherEnemy.h"
 #include "Player.h"
+#include "WireframeObject.h"
 #include <MathUtility.h>
 #include <MyEngine.h>
+#include <cmath>
 
 using namespace MathUtility;
+
+RusherEnemy::RusherEnemy() = default;
+RusherEnemy::~RusherEnemy() = default;
 
 void RusherEnemy::Initialize(Object3d* model, Camera* camera, const Vector3& pos, const Player* player) {
 	// 基底クラスの初期化
@@ -11,10 +16,43 @@ void RusherEnemy::Initialize(Object3d* model, Camera* camera, const Vector3& pos
 	player_ = player;
 	phase_ = Phase::kIdle;
 	rushTimer_ = 0.0f;
+	visualTime_ = 0.0f;
 
 	// コライダーの初期設定 (AABB, サイズ 1.5)
 	SetShape(ColliderShape::kAABB);
 	SetAABB({ kCollisionSize });
+
+	// 幾何学ワイヤーフレームビジュアル初期化
+	InitializeVisuals();
+}
+
+void RusherEnemy::InitializeVisuals() {
+	// 外殻（基底の wireframeBody_ を正八面体・黒面塗りつぶしに設定）
+	wireframeColor_ = { 1.0f, 0.20f, 0.25f, 1.0f };
+	if (wireframeBody_) {
+		wireframeBody_->CreateOctahedron(0.95f);
+		wireframeBody_->SetColor(wireframeColor_);
+		wireframeBody_->SetFillEnabled(true);
+		wireframeBody_->SetFillColor({ 0.0f, 0.0f, 0.0f, 1.0f });
+	}
+
+	// 交差回転するボックスフレーム（黒面塗りつぶし）
+	subFrame_ = std::make_unique<WireframeObject>();
+	subFrame_->Initialize();
+	subFrame_->CreateBox({ 0.90f, 0.90f, 0.90f });
+	subFrame_->SetCamera(camera_);
+	subFrame_->SetColor({ 1.0f, 0.45f, 0.15f, 1.0f });
+	subFrame_->SetFillEnabled(true);
+	subFrame_->SetFillColor({ 0.0f, 0.0f, 0.0f, 1.0f });
+	subFrame_->GetWorldTransform().parent = &worldTransform_;
+
+	// 外周ジャイロリング
+	orbitRing_ = std::make_unique<WireframeObject>();
+	orbitRing_->Initialize();
+	orbitRing_->CreateRing(1.15f, 24, 0);
+	orbitRing_->SetCamera(camera_);
+	orbitRing_->SetColor({ 1.0f, 0.30f, 0.20f, 0.85f });
+	orbitRing_->GetWorldTransform().parent = &worldTransform_;
 }
 
 void RusherEnemy::Update() {
@@ -39,6 +77,80 @@ void RusherEnemy::Update() {
 
 	// 基底クラスのUpdate
 	EnemyBase::Update();
+
+	// 幾何学ビジュアル更新
+	UpdateVisuals(TimeManager::GetInstance()->GetDeltaTime());
+}
+
+void RusherEnemy::UpdateVisuals(float dt) {
+	visualTime_ += dt;
+
+	float spinSpeed = 1.0f;
+	Vector4 bodyCol = { 1.0f, 0.20f, 0.28f, 1.0f };
+	Vector4 subCol  = { 1.0f, 0.48f, 0.15f, 1.0f };
+	Vector4 ringCol = { 1.0f, 0.28f, 0.22f, 0.85f };
+
+	if (phase_ == Phase::kApproach) {
+		spinSpeed = 2.4f;
+		bodyCol = { 1.0f, 0.38f, 0.12f, 1.0f };
+		subCol  = { 1.0f, 0.72f, 0.15f, 1.0f };
+		ringCol = { 1.0f, 0.55f, 0.15f, 0.95f };
+	} else if (phase_ == Phase::kRush) {
+		spinSpeed = 6.5f;
+		float strobe = (std::sin(visualTime_ * 36.0f) > 0.0f) ? 1.0f : 0.35f;
+		bodyCol = { 1.0f, 0.15f + 0.75f * strobe, 0.10f, 1.0f };
+		subCol  = { 1.0f, 0.92f, 0.25f, 1.0f };
+		ringCol = { 1.0f, 0.20f, 0.15f, 1.0f };
+	}
+
+	wireframeColor_ = bodyCol;
+
+	if (wireframeBody_) {
+		auto& tf = wireframeBody_->GetWorldTransform();
+		tf.rotation.x += 0.7f * spinSpeed * dt;
+		tf.rotation.y += 1.1f * spinSpeed * dt;
+		wireframeBody_->SetColor(bodyCol);
+		wireframeBody_->Update();
+	}
+
+	if (subFrame_) {
+		auto& tf = subFrame_->GetWorldTransform();
+		tf.rotation.x -= 1.2f * spinSpeed * dt;
+		tf.rotation.y += 0.9f * spinSpeed * dt;
+		tf.rotation.z += 0.8f * spinSpeed * dt;
+		subFrame_->SetColor(subCol);
+		subFrame_->Update();
+	}
+
+	if (orbitRing_) {
+		auto& tf = orbitRing_->GetWorldTransform();
+		tf.rotation.x = 0.6f + visualTime_ * 1.4f * spinSpeed;
+		tf.rotation.y = visualTime_ * 1.9f * spinSpeed;
+		orbitRing_->SetColor(ringCol);
+		orbitRing_->Update();
+	}
+}
+
+void RusherEnemy::Draw() {
+	if (state_ == EnemyState::kDead) {
+		return;
+	}
+
+	// 死亡演出中は基底クラスのグリッチ描画を使用
+	if (state_ == EnemyState::kDying) {
+		EnemyBase::Draw();
+		return;
+	}
+
+	if (wireframeBody_) {
+		wireframeBody_->Draw();
+	}
+	if (subFrame_) {
+		subFrame_->Draw();
+	}
+	if (orbitRing_) {
+		orbitRing_->Draw();
+	}
 }
 
 void RusherEnemy::UpdateIdle() {
