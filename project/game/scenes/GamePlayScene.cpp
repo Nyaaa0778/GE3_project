@@ -25,6 +25,8 @@
 #include "Skydome.h"
 #include "RusherEnemy.h"
 #include "FormationDroneEnemy.h"
+#include "CounterEnemy.h"
+#include "CounterBullet.h"
 #include "Shockwave.h"
 #include "Collider.h"
 #include "Shake.h"
@@ -48,7 +50,7 @@ void GamePlayScene::Initialize() {
 	// ------------------------------------
 
 	LevelLoader loader;
-	std::unique_ptr<LevelData> levelData(loader.Load("stage1"));
+	std::unique_ptr<LevelData> levelData(loader.Load("counter"));
 
 	// レベルオブジェクトの初期化
 	level_ = std::make_unique<Level>();
@@ -65,7 +67,7 @@ void GamePlayScene::Initialize() {
 
 	// レールカメラ
 	railCamera_ = std::make_unique<RailCameraController>();
-	railCamera_->Initialize(camera_.get(), levelData->railSpline, "stage1");
+	railCamera_->Initialize(camera_.get(), levelData->railSpline, "counter");
 
 	// デバッグカメラ
 	debugCamera_ = std::make_unique<DebugCamera>();
@@ -489,6 +491,14 @@ void GamePlayScene::Update() {
 
 							SpawnDroneFormation(it->translation, pattern, 4);
 						}
+						else if (it->entityType.find("Counter") != std::string::npos)
+						{
+							auto enemy = std::make_unique<CounterEnemy>();
+							enemy->Initialize(enemyModel_.get(), camera_.get(), it->translation, player_.get());
+							enemy->GetWorldTransform().rotation = it->rotation;
+							enemy->GetWorldTransform().scale = it->scaling;
+							enemies_.push_back(std::move(enemy));
+						}
 						else
 						{
 							auto enemy = std::make_unique<RusherEnemy>();
@@ -522,7 +532,40 @@ void GamePlayScene::Update() {
 				enemy->Update();
 			}
 
+			// 跳ね返し弾の更新
+			for (auto& counterBullet : counterBullets_)
+			{
+				counterBullet->Update();
+			}
+
 			CheckAllCollisions();
+
+			// 衝突判定・攻撃によって発生したカウンター跳ね返し弾・敵攻撃弾を回収・生成
+			if (player_)
+			{
+				Vector3 playerPos = player_->GetWorldPosition();
+				for (auto& enemy : enemies_)
+				{
+					Vector3 shotOrigin{};
+					float shotSpeed = 52.0f;
+					while (enemy->ConsumeCounterShotRequest(shotOrigin, shotSpeed))
+					{
+						auto reflected = std::make_unique<CounterBullet>();
+						reflected->Initialize(camera_.get(), shotOrigin, playerPos, shotSpeed);
+						counterBullets_.push_back(std::move(reflected));
+
+						// 弾かれた瞬間の手応えマイクロシェイク
+						if (shake_)
+						{
+							shake_->Start(0.10f, 0.14f);
+						}
+					}
+				}
+			}
+
+			counterBullets_.remove_if([](const std::unique_ptr<CounterBullet>& bullet) {
+				return bullet->IsDead();
+			});
 
 			// 衝突判定によってプレイヤーが撃破された場合、直ちにゲームオーバーへ移行してフレームを終了
 			if (!player_->IsAlive())
@@ -1186,6 +1229,12 @@ void GamePlayScene::Draw() {
 		enemy->Draw();
 	}
 
+	// カウンター跳ね返し弾の描画
+	for (auto& counterBullet : counterBullets_)
+	{
+		counterBullet->Draw();
+	}
+
 	// ------------------------------------
 	// 衝撃波エフェクト
 	// ------------------------------------
@@ -1298,19 +1347,77 @@ void GamePlayScene::CheckAllCollisions() {
 		}
 	}
 
-	// プレイヤーの弾と敵の衝突判定
+	// プレイヤーの弾と敵の衝突判定（跳ね返された赤い弾は敵の攻撃としてプレイヤーへ判定）
 	const auto& bullets = player_->GetBullets();
+	Vector3 playerPos = player_->GetWorldPosition();
 	for (const auto& bullet : bullets)
 	{
 		if (bullet->IsDead()) continue; // すでに死亡している弾はスキップ
+
+		// ホーミング弾などのカウンター接触直後の反射ターゲット確定
+		if (bullet->IsPendingReflect())
+		{
+			bullet->Reflect(bullet->GetWorldPosition() + Vector3{ 0.0f, 0.0f, -1.7f }, playerPos, 38.0f);
+			if (shake_)
+			{
+				shake_->Start(0.10f, 0.14f);
+			}
+			continue;
+		}
+
+		// 跳ね返されて赤色になった弾は「敵の攻撃」としてプレイヤーと衝突判定を行う
+		if (bullet->IsReflected())
+		{
+			bullet->UpdateReflectTarget(playerPos);
+			if (Collision::CheckCollision(player_.get(), bullet))
+			{
+				bullet->OnCollision();
+				player_->OnCollision();
+				if (shake_)
+				{
+					shake_->Start(0.20f, 0.22f);
+				}
+			}
+			continue;
+		}
+
 		for (auto& enemy : enemies_)
 		{
 			if (!enemy->IsAlive()) continue; // すでに死亡している敵はスキップ
 			if (Collision::CheckCollision(bullet, enemy.get()))
 			{
-				bullet->OnCollision();
-				enemy->OnCollision();
-				enemy->SetKilledByPlayerBullet(true);
+				if (enemy->IsCountering())
+				{
+					// カウンター構え中：弾を消さずに赤色の「敵の攻撃」へ変化させてプレイヤーへ跳ね返す
+					enemy->OnCounterTriggered(bullet->GetWorldPosition());
+					bullet->Reflect(enemy->GetWorldPosition() + Vector3{ 0.0f, 0.0f, -1.7f }, playerPos, 42.0f);
+					if (shake_)
+					{
+						shake_->Start(0.10f, 0.14f);
+					}
+					break;
+				}
+				else
+				{
+					bullet->OnCollision();
+					enemy->OnCollision();
+					enemy->SetKilledByPlayerBullet(true);
+				}
+			}
+		}
+	}
+
+	// プレイヤーとカウンター跳ね返し弾の衝突判定
+	for (auto& counterBullet : counterBullets_)
+	{
+		if (counterBullet->IsDead()) continue;
+		if (Collision::CheckCollision(player_.get(), counterBullet.get()))
+		{
+			counterBullet->OnCollision();
+			player_->OnCollision();
+			if (shake_)
+			{
+				shake_->Start(0.20f, 0.22f);
 			}
 		}
 	}
@@ -1881,6 +1988,15 @@ void GamePlayScene::UpdateImGui() {
 		if (ImGui::Button("Spawn 8-Shape Formation (4)"))
 		{
 			SpawnDroneFormation(spawnFront, DroneFlightPattern::kFigureEight, 4);
+		}
+		if (ImGui::Button("Spawn Counter Enemy"))
+		{
+			Vector3 counterPos = player_
+				? (player_->GetWorldTransform()->GetWorldPosition() + Vector3{ 0.0f, 0.0f, 35.0f })
+				: Vector3{ 0.0f, 0.0f, 35.0f };
+			auto counter = std::make_unique<CounterEnemy>();
+			counter->Initialize(enemyModel_.get(), camera_.get(), counterPos, player_.get());
+			enemies_.push_back(std::move(counter));
 		}
 	}
 

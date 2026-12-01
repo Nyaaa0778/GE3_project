@@ -165,6 +165,50 @@
                 ]
             },
             "spawn_time": 0.2800000011920929
+        },
+        {
+            "type": "PlayerSpawn",
+            "name": "Enemy_Counter",
+            "transform": {
+                "translation": [
+                    -4.0,
+                    2.0,
+                    90.0
+                ],
+                "rotation": [
+                    -0.0,
+                    -0.0,
+                    0.0
+                ],
+                "scaling": [
+                    1.2,
+                    1.2,
+                    1.2
+                ]
+            },
+            "spawn_time": 0.02
+        },
+        {
+            "type": "PlayerSpawn",
+            "name": "Enemy_Counter.001",
+            "transform": {
+                "translation": [
+                    4.0,
+                    1.0,
+                    195.0
+                ],
+                "rotation": [
+                    -0.0,
+                    -0.0,
+                    0.0
+                ],
+                "scaling": [
+                    1.2,
+                    1.2,
+                    1.2
+                ]
+            },
+            "spawn_time": 0.22
         }
     ]
 }

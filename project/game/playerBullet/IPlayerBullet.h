@@ -43,6 +43,18 @@ public:
 
 	bool IsDead() const { return isDead_; }
 
+	// カウンターによって跳ね返され「敵の攻撃」になっているか
+	bool IsReflected() const { return isReflected_; }
+
+	// ホーミング弾などがカウンター接触直後に反射ターゲット確定待ちか
+	bool IsPendingReflect() const { return isPendingReflect_; }
+
+	// 弾を赤色に変化させ、敵の攻撃としてプレイヤー方向へ跳ね返す
+	virtual void Reflect(const Vector3& reflectPos, const Vector3& targetPos, float speed = 42.0f);
+
+	// 反射後の追尾用ターゲット座標（プレイヤーの最新位置）を更新
+	virtual void UpdateReflectTarget(const Vector3& targetPos) { (void)targetPos; }
+
 protected:
 	std::unique_ptr<Object3d> model_;
 	WorldTransform worldTransform_;
@@ -53,4 +65,8 @@ protected:
 	float deathTimer_ = 0.0f;
 	// 消滅フラグ
 	bool isDead_ = false;
+	// 跳ね返されて敵の攻撃になったフラグ
+	bool isReflected_ = false;
+	// 反射ターゲット確定待ちフラグ
+	bool isPendingReflect_ = false;
 };

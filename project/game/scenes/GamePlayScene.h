@@ -16,6 +16,7 @@ class Player;
 class Level;
 class Skydome;
 class EnemyBase;
+class CounterBullet;
 class Collider;
 class Shockwave;
 class Shake;
@@ -105,6 +106,7 @@ private:
 
 	std::unique_ptr<Object3d> enemyModel_;
 	std::list<std::unique_ptr<EnemyBase>> enemies_;
+	std::list<std::unique_ptr<CounterBullet>> counterBullets_;
 	std::vector<LevelData::SpawnerData> pendingEnemies_;
 
 	// ------------------------------------

@@ -1,0 +1,104 @@
+{
+    "name": "scene",
+    "rail_spline": [
+        [
+            0.0,
+            0.0,
+            0.0
+        ],
+        [
+            0.0,
+            0.0,
+            300.0
+        ]
+    ],
+    "objects": [
+        {
+            "type": "PlayerSpawn",
+            "name": "PlayerSpawn",
+            "transform": {
+                "translation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    -0.0,
+                    -0.0,
+                    0.0
+                ],
+                "scaling": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            }
+        },
+        {
+            "type": "PlayerSpawn",
+            "name": "Enemy_Counter",
+            "transform": {
+                "translation": [
+                    -4.0,
+                    2.0,
+                    90.0
+                ],
+                "rotation": [
+                    -0.0,
+                    -0.0,
+                    0.0
+                ],
+                "scaling": [
+                    1.2000000476837158,
+                    1.2000000476837158,
+                    1.2000000476837158
+                ]
+            },
+            "spawn_time": 0.0
+        },
+        {
+            "type": "PlayerSpawn",
+            "name": "Enemy_Counter.001",
+            "transform": {
+                "translation": [
+                    4.0,
+                    1.0,
+                    195.0
+                ],
+                "rotation": [
+                    -0.0,
+                    -0.0,
+                    0.0
+                ],
+                "scaling": [
+                    1.2000000476837158,
+                    1.2000000476837158,
+                    1.2000000476837158
+                ]
+            },
+            "spawn_time": 0.12
+        },
+        {
+            "type": "PlayerSpawn",
+            "name": "Enemy_Counter.002",
+            "transform": {
+                "translation": [
+                    12.402898788452148,
+                    0.0,
+                    153.39210510253906
+                ],
+                "rotation": [
+                    -0.0,
+                    -0.0,
+                    0.0
+                ],
+                "scaling": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "spawn_time": 0.010000000000000009
+        }
+    ]
+}

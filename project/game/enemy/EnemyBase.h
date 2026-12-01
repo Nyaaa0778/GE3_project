@@ -47,6 +47,19 @@ public:
 	// スコア値取得
 	virtual int GetScore() const { return 100; }
 
+	// カウンター構え中かどうか
+	virtual bool IsCountering() const { return false; }
+
+	// カウンター発動時のリアクション（弾が跳ね返されたときに呼ばれる）
+	virtual void OnCounterTriggered(const Vector3& bulletPos) { (void)bulletPos; }
+
+	// 跳ね返し弾・攻撃弾の生成リクエストを1件取り出す（あれば true を返し outOrigin / outSpeed に格納）
+	virtual bool ConsumeCounterShotRequest(Vector3& outOrigin, float& outSpeed) {
+		(void)outOrigin;
+		(void)outSpeed;
+		return false;
+	}
+
 protected:
 	// 死亡演出（グリッチ・パーティクル）の更新
 	virtual void UpdateDeath();
