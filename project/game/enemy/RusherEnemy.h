@@ -77,6 +77,11 @@ private:
 	void InitializeVisuals();
 	void UpdateVisuals(float dt);
 
+	// 出現演出（漸進生成）オーバーライド
+	void UpdateSpawnVisuals(float materializeProgress, float dt) override;
+	void DrawSpawningBody(float materializeProgress) override;
+	void OnSpawnComplete() override;
+
 	std::unique_ptr<WireframeObject> subFrame_;
 	std::unique_ptr<WireframeObject> orbitRing_;
 	float visualTime_ = 0.0f;

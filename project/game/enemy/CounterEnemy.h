@@ -83,6 +83,11 @@ private:
 	void InitializeVisuals();
 	void UpdateVisuals(float dt);
 
+	// 出現演出（漸進生成）オーバーライド
+	void UpdateSpawnVisuals(float materializeProgress, float dt) override;
+	void DrawSpawningBody(float materializeProgress) override;
+	void OnSpawnComplete() override;
+
 	// 現在の構えに応じた本体カラーを取得
 	Vector4 GetCurrentBodyColor() const;
 

@@ -41,6 +41,9 @@ void CounterEnemy::Initialize(Object3d* model, Camera* camera, const Vector3& po
 	SetShape(ColliderShape::kAABB);
 	SetAABB({ kCollisionSize });
 
+	// 強敵なので警告マーカーを少し大きめに設定
+	SetWarningScale(1.25f);
+
 	// 本体＆盾のビジュアル初期化（初期スケール1.0で即座に盾展開）
 	InitializeVisuals();
 }
@@ -503,13 +506,138 @@ Vector4 CounterEnemy::GetCurrentBodyColor() const {
 	}
 }
 
+void CounterEnemy::UpdateSpawnVisuals(float materializeProgress, float dt) {
+	totalTime_ += dt;
+	Vector3 myPos = worldTransform_.GetWorldPosition();
+
+	float coreProg   = (std::clamp)(materializeProgress / 0.60f, 0.0f, 1.0f);
+	float shellProg  = (std::clamp)((materializeProgress - 0.18f) / 0.64f, 0.0f, 1.0f);
+	float shieldProg = (std::clamp)((materializeProgress - 0.48f) / 0.52f, 0.0f, 1.0f);
+
+	float spinBoost = 1.0f + (1.0f - materializeProgress) * 5.0f;
+	float flicker = 0.5f + 0.5f * std::sin(totalTime_ * 40.0f);
+	float flash = (1.0f - materializeProgress) * flicker;
+
+	if (bodyCore_) {
+		float s = 0.85f * (0.45f + 0.55f * coreProg);
+		bodyCore_->SetDrawRatio(coreProg);
+		bodyCore_->SetFillEnabled(coreProg >= 0.72f);
+		bodyCore_->SetPosition(myPos);
+		bodyCore_->SetRotation({ -totalTime_ * 1.6f * spinBoost, totalTime_ * 1.9f * spinBoost, totalTime_ * 0.8f * spinBoost });
+		bodyCore_->SetScale({ s, s, s });
+		bodyCore_->SetColor({
+			1.0f,
+			0.35f * (1.0f - flash) + 0.95f * flash,
+			0.65f * (1.0f - flash) + 0.95f * flash,
+			0.35f + 0.65f * coreProg
+		});
+		bodyCore_->Update();
+	}
+
+	if (bodyShell_) {
+		float s = 0.50f + 0.50f * shellProg;
+		bodyShell_->SetDrawRatio(shellProg);
+		bodyShell_->SetFillEnabled(shellProg >= 0.75f);
+		bodyShell_->SetPosition(myPos);
+		bodyShell_->SetRotation({ totalTime_ * 0.7f * spinBoost, totalTime_ * 1.1f * spinBoost, 0.0f });
+		bodyShell_->SetScale({ s, s, s });
+		bodyShell_->SetColor({
+			1.0f,
+			0.12f * (1.0f - flash) + 0.90f * flash,
+			0.25f * (1.0f - flash) + 0.95f * flash,
+			0.30f + 0.70f * shellProg
+		});
+		bodyShell_->Update();
+	}
+
+	// 後半で前面エネルギーシールドを展開
+	Vector3 shieldWorldPos = myPos + Vector3{ 0.0f, 0.0f, -1.45f };
+	float shieldEase = 1.0f - (1.0f - shieldProg) * (1.0f - shieldProg);
+	shieldRotZ_ += 2.8f * dt;
+	ringRotZ_ -= 4.2f * dt;
+
+	if (shieldHex_) {
+		shieldHex_->SetDrawRatio(shieldProg);
+		shieldHex_->SetFillEnabled(shieldProg >= 0.55f);
+		shieldHex_->SetPosition(shieldWorldPos);
+		shieldHex_->SetRotation({ 0.0f, 0.0f, shieldRotZ_ });
+		shieldHex_->SetScale({ shieldEase, shieldEase, shieldEase });
+		shieldHex_->SetColor({ 1.0f, 0.18f + 0.45f * flash, 0.28f + 0.45f * flash, shieldProg });
+		shieldHex_->SetFillColor({ 1.0f, 0.06f, 0.15f, 0.28f * shieldProg });
+		shieldHex_->Update();
+	}
+
+	if (shieldStar_) {
+		shieldStar_->SetDrawRatio(shieldProg);
+		shieldStar_->SetPosition(shieldWorldPos + Vector3{ 0.0f, 0.0f, -0.04f });
+		shieldStar_->SetRotation({ 0.0f, 0.0f, -shieldRotZ_ * 1.4f });
+		shieldStar_->SetScale({ shieldEase, shieldEase, shieldEase });
+		shieldStar_->SetColor({ 1.0f, 0.45f, 0.15f, 0.95f * shieldProg });
+		shieldStar_->Update();
+	}
+
+	if (shieldOuterRing_) {
+		shieldOuterRing_->SetDrawRatio(shieldProg);
+		shieldOuterRing_->SetPosition(shieldWorldPos + Vector3{ 0.0f, 0.0f, -0.06f });
+		shieldOuterRing_->SetRotation({ 0.0f, 0.0f, ringRotZ_ });
+		shieldOuterRing_->SetScale({ shieldEase, shieldEase, shieldEase });
+		shieldOuterRing_->SetColor({ 1.0f, 0.20f, 0.55f, shieldProg });
+		shieldOuterRing_->Update();
+	}
+}
+
+void CounterEnemy::DrawSpawningBody(float materializeProgress) {
+	if (materializeProgress <= 0.001f) {
+		return;
+	}
+	if (bodyShell_ && bodyShell_->GetDrawRatio() > 0.001f) {
+		bodyShell_->Draw();
+	}
+	if (bodyCore_ && bodyCore_->GetDrawRatio() > 0.001f) {
+		bodyCore_->Draw();
+	}
+	if (shieldHex_ && shieldHex_->GetDrawRatio() > 0.001f) {
+		shieldHex_->Draw();
+	}
+	if (shieldStar_ && shieldStar_->GetDrawRatio() > 0.001f) {
+		shieldStar_->Draw();
+	}
+	if (shieldOuterRing_ && shieldOuterRing_->GetDrawRatio() > 0.001f) {
+		shieldOuterRing_->Draw();
+	}
+}
+
+void CounterEnemy::OnSpawnComplete() {
+	EnemyBase::OnSpawnComplete();
+	if (bodyShell_) {
+		bodyShell_->SetDrawRatio(1.0f);
+		bodyShell_->SetFillEnabled(true);
+	}
+	if (bodyCore_) {
+		bodyCore_->SetDrawRatio(1.0f);
+		bodyCore_->SetFillEnabled(true);
+	}
+	if (shieldHex_) {
+		shieldHex_->SetDrawRatio(1.0f);
+		shieldHex_->SetFillEnabled(true);
+	}
+	if (shieldStar_) {
+		shieldStar_->SetDrawRatio(1.0f);
+	}
+	if (shieldOuterRing_) {
+		shieldOuterRing_->SetDrawRatio(1.0f);
+	}
+	shieldScale_ = 1.0f;
+	UpdateVisuals(0.0f);
+}
+
 void CounterEnemy::Draw() {
 	if (state_ == EnemyState::kDead) {
 		return;
 	}
 
-	// 死亡演出中は基底クラスのグリッチ描画に任せる
-	if (state_ == EnemyState::kDying) {
+	// 出現演出中・死亡演出中は基底クラスに委譲
+	if (state_ == EnemyState::kSpawning || state_ == EnemyState::kDying) {
 		EnemyBase::Draw();
 		return;
 	}

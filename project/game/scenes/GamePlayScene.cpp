@@ -576,8 +576,8 @@ void GamePlayScene::Update() {
 
 			for (auto it = enemies_.begin(); it != enemies_.end(); )
 			{
-				// 撃破トリガー（演出開始時に1回だけ処理）
-				if (!(*it)->IsAlive() && !(*it)->HasGivenScore())
+				// 撃破トリガー（演出開始時に1回だけ処理：出現演出中 kSpawning は対象外）
+				if (((*it)->IsDying() || (*it)->IsDead()) && !(*it)->HasGivenScore())
 				{
 					(*it)->SetScoreGiven(true);
 
@@ -1997,6 +1997,16 @@ void GamePlayScene::UpdateImGui() {
 			auto counter = std::make_unique<CounterEnemy>();
 			counter->Initialize(enemyModel_.get(), camera_.get(), counterPos, player_.get());
 			enemies_.push_back(std::move(counter));
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Spawn Rusher Enemy"))
+		{
+			Vector3 rusherPos = player_
+				? (player_->GetWorldTransform()->GetWorldPosition() + Vector3{ 0.0f, 0.0f, 35.0f })
+				: Vector3{ 0.0f, 0.0f, 35.0f };
+			auto rusher = std::make_unique<RusherEnemy>();
+			rusher->Initialize(enemyModel_.get(), camera_.get(), rusherPos, player_.get());
+			enemies_.push_back(std::move(rusher));
 		}
 	}
 

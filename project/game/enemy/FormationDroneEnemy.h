@@ -74,6 +74,11 @@ private:
 	// 移動方向に応じた姿勢（回転）の更新
 	void UpdateRotation(const Vector3& velocity);
 
+	// 出現演出（漸進生成）オーバーライド
+	void UpdateSpawnVisuals(float materializeProgress, float dt) override;
+	void DrawSpawningBody(float materializeProgress) override;
+	void OnSpawnComplete() override;
+
 private:
 	FormationConfig config_;
 	Vector3 basePos_ = {0.0f, 0.0f, 0.0f};

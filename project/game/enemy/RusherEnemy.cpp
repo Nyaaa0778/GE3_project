@@ -3,6 +3,7 @@
 #include "WireframeObject.h"
 #include <MathUtility.h>
 #include <MyEngine.h>
+#include <algorithm>
 #include <cmath>
 
 using namespace MathUtility;
@@ -131,13 +132,97 @@ void RusherEnemy::UpdateVisuals(float dt) {
 	}
 }
 
+void RusherEnemy::UpdateSpawnVisuals(float materializeProgress, float dt) {
+	visualTime_ += dt;
+
+	float bodyProg = (std::clamp)(materializeProgress / 0.72f, 0.0f, 1.0f);
+	float subProg  = (std::clamp)((materializeProgress - 0.18f) / 0.68f, 0.0f, 1.0f);
+	float ringProg = (std::clamp)((materializeProgress - 0.38f) / 0.62f, 0.0f, 1.0f);
+
+	float spinBoost = 1.0f + (1.0f - materializeProgress) * 5.5f;
+	float flicker = 0.5f + 0.5f * std::sin(visualTime_ * 40.0f);
+	float flash = (1.0f - materializeProgress) * flicker;
+
+	if (wireframeBody_) {
+		wireframeBody_->SetDrawRatio(bodyProg);
+		wireframeBody_->SetFillEnabled(bodyProg >= 0.75f);
+		auto& tf = wireframeBody_->GetWorldTransform();
+		tf.rotation.x += 0.9f * spinBoost * dt;
+		tf.rotation.y += 1.4f * spinBoost * dt;
+		Vector4 col = {
+			1.0f,
+			0.20f * (1.0f - flash) + 0.90f * flash,
+			0.25f * (1.0f - flash) + 0.95f * flash,
+			0.35f + 0.65f * bodyProg
+		};
+		wireframeBody_->SetColor(col);
+		wireframeBody_->Update();
+	}
+
+	if (subFrame_) {
+		subFrame_->SetDrawRatio(subProg);
+		subFrame_->SetFillEnabled(subProg >= 0.75f);
+		auto& tf = subFrame_->GetWorldTransform();
+		tf.rotation.x -= 1.3f * spinBoost * dt;
+		tf.rotation.y += 1.0f * spinBoost * dt;
+		tf.rotation.z += 0.9f * spinBoost * dt;
+		Vector4 col = {
+			1.0f,
+			0.45f * (1.0f - flash) + 0.95f * flash,
+			0.15f * (1.0f - flash) + 0.85f * flash,
+			0.30f + 0.70f * subProg
+		};
+		subFrame_->SetColor(col);
+		subFrame_->Update();
+	}
+
+	if (orbitRing_) {
+		orbitRing_->SetDrawRatio(ringProg);
+		auto& tf = orbitRing_->GetWorldTransform();
+		tf.rotation.x = 0.6f + visualTime_ * 1.6f * spinBoost;
+		tf.rotation.y = visualTime_ * 2.1f * spinBoost;
+		orbitRing_->SetColor({ 1.0f, 0.35f + 0.55f * flash, 0.20f + 0.60f * flash, 0.85f * ringProg });
+		orbitRing_->Update();
+	}
+}
+
+void RusherEnemy::DrawSpawningBody(float materializeProgress) {
+	if (materializeProgress <= 0.001f) {
+		return;
+	}
+	if (wireframeBody_ && wireframeBody_->GetDrawRatio() > 0.001f) {
+		wireframeBody_->Draw();
+	}
+	if (subFrame_ && subFrame_->GetDrawRatio() > 0.001f) {
+		subFrame_->Draw();
+	}
+	if (orbitRing_ && orbitRing_->GetDrawRatio() > 0.001f) {
+		orbitRing_->Draw();
+	}
+}
+
+void RusherEnemy::OnSpawnComplete() {
+	EnemyBase::OnSpawnComplete();
+	if (subFrame_) {
+		subFrame_->SetDrawRatio(1.0f);
+		subFrame_->SetFillEnabled(true);
+		subFrame_->SetColor({ 1.0f, 0.45f, 0.15f, 1.0f });
+		subFrame_->Update();
+	}
+	if (orbitRing_) {
+		orbitRing_->SetDrawRatio(1.0f);
+		orbitRing_->SetColor({ 1.0f, 0.30f, 0.20f, 0.85f });
+		orbitRing_->Update();
+	}
+}
+
 void RusherEnemy::Draw() {
 	if (state_ == EnemyState::kDead) {
 		return;
 	}
 
-	// 死亡演出中は基底クラスのグリッチ描画を使用
-	if (state_ == EnemyState::kDying) {
+	// 出現演出中・死亡演出中は基底クラスに委譲
+	if (state_ == EnemyState::kSpawning || state_ == EnemyState::kDying) {
 		EnemyBase::Draw();
 		return;
 	}

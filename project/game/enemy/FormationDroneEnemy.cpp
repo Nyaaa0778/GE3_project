@@ -3,6 +3,7 @@
 
 #include <MathUtility.h>
 #include <TimeManager.h>
+#include <algorithm>
 #include <cmath>
 
 using namespace MathUtility;
@@ -22,9 +23,11 @@ void FormationDroneEnemy::Initialize(Object3d* model, Camera* camera, const Vect
 	SetShape(ColliderShape::kAABB);
 	SetAABB({ kCollisionSize });
 
-	// ドローン用の小型スケール
+	// ドローン用の小型スケール＆警告サイズ・編隊内の時間差出現ディレイ設定
 	worldTransform_.scale = { 0.6f, 0.6f, 0.6f };
 	baseScale_ = worldTransform_.scale;
+	SetWarningScale(0.85f);
+	SetSpawnDelay(config_.phaseOffset * 0.25f);
 
 	// 幾何学ドローンビジュアル（黒面塗りつぶし＋ネオンアンバーエッジ）
 	wireframeColor_ = { 1.0f, 0.45f, 0.12f, 1.0f };
@@ -95,13 +98,66 @@ void FormationDroneEnemy::Update() {
 	}
 }
 
+void FormationDroneEnemy::UpdateSpawnVisuals(float materializeProgress, float dt) {
+	float bodyProg = (std::clamp)(materializeProgress / 0.78f, 0.0f, 1.0f);
+	float ringProg = (std::clamp)((materializeProgress - 0.30f) / 0.70f, 0.0f, 1.0f);
+
+	float spinBoost = 1.0f + (1.0f - materializeProgress) * 5.0f;
+	float flicker = 0.5f + 0.5f * std::sin(spawnTimer_ * 42.0f);
+	float flash = (1.0f - materializeProgress) * flicker;
+
+	if (wireframeBody_) {
+		wireframeBody_->SetDrawRatio(bodyProg);
+		wireframeBody_->SetFillEnabled(bodyProg >= 0.75f);
+		wireframeBody_->GetWorldTransform().rotation.z += 4.5f * spinBoost * dt;
+		Vector4 col = {
+			1.0f,
+			0.45f * (1.0f - flash) + 0.95f * flash,
+			0.12f * (1.0f - flash) + 0.90f * flash,
+			0.35f + 0.65f * bodyProg
+		};
+		wireframeBody_->SetColor(col);
+		wireframeBody_->Update();
+	}
+
+	if (droneRing_) {
+		droneRing_->SetDrawRatio(ringProg);
+		auto& tf = droneRing_->GetWorldTransform();
+		tf.rotation.x += 2.6f * spinBoost * dt;
+		tf.rotation.y += 3.4f * spinBoost * dt;
+		droneRing_->SetColor({ 1.0f, 0.80f + 0.20f * flash, 0.20f + 0.65f * flash, 0.90f * ringProg });
+		droneRing_->Update();
+	}
+}
+
+void FormationDroneEnemy::DrawSpawningBody(float materializeProgress) {
+	if (materializeProgress <= 0.001f) {
+		return;
+	}
+	if (wireframeBody_ && wireframeBody_->GetDrawRatio() > 0.001f) {
+		wireframeBody_->Draw();
+	}
+	if (droneRing_ && droneRing_->GetDrawRatio() > 0.001f) {
+		droneRing_->Draw();
+	}
+}
+
+void FormationDroneEnemy::OnSpawnComplete() {
+	EnemyBase::OnSpawnComplete();
+	if (droneRing_) {
+		droneRing_->SetDrawRatio(1.0f);
+		droneRing_->SetColor({ 1.0f, 0.80f, 0.20f, 0.90f });
+		droneRing_->Update();
+	}
+}
+
 void FormationDroneEnemy::Draw() {
 	if (state_ == EnemyState::kDead) {
 		return;
 	}
 
-	// 死亡演出中は基底クラスのグリッチ描画を使用
-	if (state_ == EnemyState::kDying) {
+	// 出現演出中・死亡演出中は基底クラスに委譲
+	if (state_ == EnemyState::kSpawning || state_ == EnemyState::kDying) {
 		EnemyBase::Draw();
 		return;
 	}
