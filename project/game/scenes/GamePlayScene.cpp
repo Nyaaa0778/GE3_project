@@ -34,9 +34,56 @@
 #include "TimeManager.h"
 #include "Sprite.h"
 #include "CityBackground.h"
+#include <numbers>
 #include "WinApp.h"
 
 using namespace MathUtility;
+
+namespace {
+	constexpr float kPi = std::numbers::pi_v<float>;
+	constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+
+	// ステージ・カメラ・ゴールのデフォルト定数
+	constexpr float kDefaultCameraFarClip = 600.0f;
+	constexpr float kDefaultRailSpeed = 0.32f;
+	constexpr float kFallbackGoalBaseZ = 150.0f;
+	constexpr float kDefaultCounterShotSpeed = 52.0f;
+
+	// 自機崩壊・マテリアライズ演出のしきい値
+	constexpr float kOuterBreakThreshold = 0.35f;
+	constexpr float kMiddleBreakThreshold = 0.68f;
+	constexpr float kCoreBreakThreshold = 0.98f;
+	constexpr float kMaterializeCompleteThreshold = 0.98f;
+
+	// ドローン編隊パターンの基準パラメータ
+	constexpr float kDronePhaseStep = 0.45f;
+	constexpr float kDroneBaseAmp = 4.0f;
+	constexpr float kDroneBaseFreq = 2.5f;
+	constexpr float kDroneDefaultLifeTime = 12.0f;
+	constexpr int kDefaultDroneCount = 4;
+
+	constexpr float kSineWaveSpacingX = 2.0f;
+	constexpr float kSineWaveSpacingZ = 3.0f;
+	constexpr float kSineWaveBaseSpeed = 18.0f;
+	constexpr float kSineWaveBaseAmp = 4.0f;
+	constexpr float kSineWaveBaseFreq = 2.0f;
+
+	constexpr float kCircleSpacingZ = 2.5f;
+	constexpr float kCircleBaseSpeed = 14.0f;
+	constexpr float kCircleBaseAmp = 5.0f;
+	constexpr float kCircleBaseFreq = 2.5f;
+
+	constexpr float kSlalomSpacingY = 0.8f;
+	constexpr float kSlalomSpacingZ = 3.5f;
+	constexpr float kSlalomBaseSpeed = 20.0f;
+	constexpr float kSlalomBaseAmp = 6.0f;
+	constexpr float kSlalomBaseFreq = 2.0f;
+
+	constexpr float kFigureEightSpacingZ = 3.0f;
+	constexpr float kFigureEightBaseSpeed = 15.0f;
+	constexpr float kFigureEightBaseAmp = 5.0f;
+	constexpr float kFigureEightBaseFreq = 2.0f;
+}
 
 GamePlayScene::GamePlayScene() = default;
 GamePlayScene::~GamePlayScene() = default;
@@ -48,8 +95,8 @@ void GamePlayScene::Initialize() {
 
 	GlobalVariables* gv = GlobalVariables::GetInstance();
 	std::string levelName = gv->GetStringValue("StageConfig", "LevelName", "stage1");
-	float cameraFarClip = gv->GetFloatValue("StageConfig", "CameraFarClip", 600.0f);
-	float railSpeed = gv->GetFloatValue("StageConfig", "RailSpeed", 0.32f);
+	float cameraFarClip = gv->GetFloatValue("StageConfig", "CameraFarClip", kDefaultCameraFarClip);
+	float railSpeed = gv->GetFloatValue("StageConfig", "RailSpeed", kDefaultRailSpeed);
 	float playerOffsetZ = gv->GetFloatValue("StageConfig", "PlayerOffsetZ", kPlayerOffsetZ);
 
 	// カメラのインスタンス生成
@@ -782,7 +829,7 @@ void GamePlayScene::Update() {
 				// キラキラと輝くガラス破片スパーク粒子 (64個)
 				for (int i = 0; i < 64; ++i)
 				{
-					float angle = (static_cast<float>(i) / 64.0f) * 6.2831853f;
+					float angle = (static_cast<float>(i) / 64.0f) * kTwoPi;
 					float radial = 3.0f + (static_cast<float>(rand()) / RAND_MAX) * 14.0f;
 					float fwdSpeed = 12.0f + (static_cast<float>(rand()) / RAND_MAX) * 24.0f;
 					Vector3 vel = clearForwardDir_ * fwdSpeed + Vector3{
@@ -828,7 +875,7 @@ void GamePlayScene::Update() {
 			// 突破瞬間にFOVがワイドに弾けてから通常視野角へ滑らかに戻る（スピード感の強調）
 			if (camera_)
 			{
-				float fovKick = std::sin(shatterT * 3.14159265f) * (1.0f - shatterT * 0.5f);
+				float fovKick = std::sin(shatterT * kPi) * (1.0f - shatterT * 0.5f);
 				camera_->SetFovY(introEndFov_ + 0.085f * fovKick);
 			}
 
@@ -976,7 +1023,7 @@ void GamePlayScene::Update() {
 				// ----------------------------------------------------
 				// 第1段階: 外殻（正二十面体フレーム）の崩壊時（上品に8個だけ弾ける）
 				// ----------------------------------------------------
-				if (threshold >= 0.35f && !isOuterBreakTriggered_)
+				if (threshold >= kOuterBreakThreshold && !isOuterBreakTriggered_)
 				{
 					isOuterBreakTriggered_ = true;
 					CyberBurstEffectParam burst;
@@ -1000,7 +1047,7 @@ void GamePlayScene::Update() {
 				// ----------------------------------------------------
 				// 第2段階: 中間層（十二面体・ジャイロリング）の崩壊時（10個だけ弾ける）
 				// ----------------------------------------------------
-				if (threshold >= 0.68f && !isMiddleBreakTriggered_)
+				if (threshold >= kMiddleBreakThreshold && !isMiddleBreakTriggered_)
 				{
 					isMiddleBreakTriggered_ = true;
 					CyberBurstEffectParam burst;
@@ -1024,7 +1071,7 @@ void GamePlayScene::Update() {
 				// ----------------------------------------------------
 				// 第3段階: 中心核（光核・コア）の消滅時（16個の星屑が散る）
 				// ----------------------------------------------------
-				if (threshold >= 0.98f && !isCoreBreakTriggered_)
+				if (threshold >= kCoreBreakThreshold && !isCoreBreakTriggered_)
 				{
 					isCoreBreakTriggered_ = true;
 					CyberBurstEffectParam burst;
@@ -1451,7 +1498,7 @@ void GamePlayScene::ChangePhase(Phase nextPhase) {
 			// 激突瞬間のインパクトスパーク (24個)
 			for (int i = 0; i < 24; ++i)
 			{
-				float angle = (static_cast<float>(i) / 24.0f) * 6.2831853f;
+				float angle = (static_cast<float>(i) / 24.0f) * kTwoPi;
 				float speed = 3.0f + (static_cast<float>(rand()) / RAND_MAX) * 5.0f;
 				Vector3 vel = {
 					std::cos(angle) * speed,
@@ -1620,8 +1667,8 @@ void GamePlayScene::UpdateIntroCamera() {
 			float currentPitch = lookPitch * (1.0f - blendT) + playCamRot.x * blendT;
 
 			float diffYaw = playCamRot.y - lookYaw;
-			while (diffYaw < -3.14159265f) diffYaw += 6.2831853f;
-			while (diffYaw > 3.14159265f) diffYaw -= 6.2831853f;
+			while (diffYaw < -kPi) diffYaw += kTwoPi;
+			while (diffYaw > kPi) diffYaw -= kTwoPi;
 			float currentYaw = lookYaw + diffYaw * blendT;
 
 			finalRot = { currentPitch, currentYaw, 0.0f };
@@ -1667,7 +1714,7 @@ void GamePlayScene::UpdateIntroCamera() {
 			if (matProgress > 0.01f && matProgress < 0.98f) {
 				// 1フレームあたり 6 個の光粒子ストリーム（渦を巻いて中心へ収束）
 				for (int i = 0; i < 6; ++i) {
-					float theta = (static_cast<float>(rand()) / RAND_MAX) * 6.2831853f;
+					float theta = (static_cast<float>(rand()) / RAND_MAX) * kTwoPi;
 					float phi = (static_cast<float>(rand()) / RAND_MAX) * 3.1415926f;
 					float radius = 1.8f + (static_cast<float>(rand()) / RAND_MAX) * 2.2f;
 
@@ -1702,7 +1749,7 @@ void GamePlayScene::UpdateIntroCamera() {
 
 			// B. 形成完了（matProgress >= 0.98f）の瞬間！
 			// 全方位デジタル粒子バースト ＋ カメラシェイク！
-			if (matProgress >= 0.98f && !playerMaterializedEffectTriggered_) {
+			if (matProgress >= kMaterializeCompleteThreshold && !playerMaterializedEffectTriggered_) {
 				playerMaterializedEffectTriggered_ = true;
 
 				CyberBurstEffectParam burst;
@@ -1780,7 +1827,7 @@ void GamePlayScene::EmitCyberBurstEffect(const Vector3& origin, const CyberBurst
 	// 全方位へ光粒子を放出
 	for (int i = 0; i < param.circleCount; ++i)
 	{
-		float angle = (static_cast<float>(i) / static_cast<float>(param.circleCount)) * 6.2831853f;
+		float angle = (static_cast<float>(i) / static_cast<float>(param.circleCount)) * kTwoPi;
 		float speed = param.circleMinSpeed + (static_cast<float>(rand()) / RAND_MAX) * param.circleSpeedRange;
 		float pitch = (static_cast<float>(rand()) / RAND_MAX - 0.5f) * param.circlePitchRange;
 
@@ -1816,44 +1863,44 @@ void GamePlayScene::EmitCyberBurstEffect(const Vector3& origin, const CyberBurst
 void GamePlayScene::SpawnDroneFormation(const Vector3& basePos, DroneFlightPattern pattern, int count) {
 	GlobalVariables* gv = GlobalVariables::GetInstance();
 	float speedScale = gv->GetFloatValue("FormationDrone", "Speed", 1.0f);
-	float ampScale = gv->GetFloatValue("FormationDrone", "WaveAmplitude", 4.0f) / 4.0f;
-	float freqScale = gv->GetFloatValue("FormationDrone", "WaveFrequency", 2.5f) / 2.5f;
-	float lifeTime = gv->GetFloatValue("FormationDrone", "LifeTime", 12.0f);
+	float ampScale = gv->GetFloatValue("FormationDrone", "WaveAmplitude", kDroneBaseAmp) / kDroneBaseAmp;
+	float freqScale = gv->GetFloatValue("FormationDrone", "WaveFrequency", kDroneBaseFreq) / kDroneBaseFreq;
+	float lifeTime = gv->GetFloatValue("FormationDrone", "LifeTime", kDroneDefaultLifeTime);
 
 	for (int i = 0; i < count; ++i)
 	{
 		FormationDroneEnemy::FormationConfig config;
 		config.pattern = pattern;
-		config.phaseOffset = static_cast<float>(i) * 0.45f;
+		config.phaseOffset = static_cast<float>(i) * kDronePhaseStep;
 		config.lifeTime = lifeTime;
 
 		if (pattern == DroneFlightPattern::kSineWave)
 		{
-			config.localOffset = { (i - (count - 1) * 0.5f) * 2.0f, 0.0f, static_cast<float>(i) * 3.0f };
-			config.speed = 18.0f * speedScale;
-			config.waveAmplitude = 4.0f * ampScale;
-			config.waveFrequency = 2.0f * freqScale;
+			config.localOffset = { (i - (count - 1) * 0.5f) * kSineWaveSpacingX, 0.0f, static_cast<float>(i) * kSineWaveSpacingZ };
+			config.speed = kSineWaveBaseSpeed * speedScale;
+			config.waveAmplitude = kSineWaveBaseAmp * ampScale;
+			config.waveFrequency = kSineWaveBaseFreq * freqScale;
 		}
 		else if (pattern == DroneFlightPattern::kCircle)
 		{
-			config.localOffset = { 0.0f, 0.0f, static_cast<float>(i) * 2.5f };
-			config.speed = 14.0f * speedScale;
-			config.waveAmplitude = 5.0f * ampScale;
-			config.waveFrequency = 2.5f * freqScale;
+			config.localOffset = { 0.0f, 0.0f, static_cast<float>(i) * kCircleSpacingZ };
+			config.speed = kCircleBaseSpeed * speedScale;
+			config.waveAmplitude = kCircleBaseAmp * ampScale;
+			config.waveFrequency = kCircleBaseFreq * freqScale;
 		}
 		else if (pattern == DroneFlightPattern::kSlalom)
 		{
-			config.localOffset = { 0.0f, (i - (count - 1) * 0.5f) * 0.8f, static_cast<float>(i) * 3.5f };
-			config.speed = 20.0f * speedScale;
-			config.waveAmplitude = 6.0f * ampScale;
-			config.waveFrequency = 2.0f * freqScale;
+			config.localOffset = { 0.0f, (i - (count - 1) * 0.5f) * kSlalomSpacingY, static_cast<float>(i) * kSlalomSpacingZ };
+			config.speed = kSlalomBaseSpeed * speedScale;
+			config.waveAmplitude = kSlalomBaseAmp * ampScale;
+			config.waveFrequency = kSlalomBaseFreq * freqScale;
 		}
 		else if (pattern == DroneFlightPattern::kFigureEight)
 		{
-			config.localOffset = { 0.0f, 0.0f, static_cast<float>(i) * 3.0f };
-			config.speed = 15.0f * speedScale;
-			config.waveAmplitude = 5.0f * ampScale;
-			config.waveFrequency = 2.0f * freqScale;
+			config.localOffset = { 0.0f, 0.0f, static_cast<float>(i) * kFigureEightSpacingZ };
+			config.speed = kFigureEightBaseSpeed * speedScale;
+			config.waveAmplitude = kFigureEightBaseAmp * ampScale;
+			config.waveFrequency = kFigureEightBaseFreq * freqScale;
 		}
 
 		auto drone = std::make_unique<FormationDroneEnemy>();

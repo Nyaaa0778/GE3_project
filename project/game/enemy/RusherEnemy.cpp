@@ -8,6 +8,47 @@
 
 using namespace MathUtility;
 
+namespace {
+	constexpr float kBodyOctahedronRadius = 0.95f;
+	constexpr Vector3 kSubFrameBoxSize = { 0.90f, 0.90f, 0.90f };
+	constexpr float kOrbitRingRadius = 1.15f;
+	constexpr int kOrbitRingSegments = 24;
+	constexpr Vector4 kFillBlackColor = { 0.0f, 0.0f, 0.0f, 1.0f };
+
+	constexpr Vector4 kIdleBodyColor = { 1.0f, 0.20f, 0.28f, 1.0f };
+	constexpr Vector4 kIdleSubColor = { 1.0f, 0.48f, 0.15f, 1.0f };
+	constexpr Vector4 kIdleRingColor = { 1.0f, 0.28f, 0.22f, 0.85f };
+	constexpr Vector4 kApproachBodyColor = { 1.0f, 0.38f, 0.12f, 1.0f };
+	constexpr Vector4 kApproachSubColor = { 1.0f, 0.72f, 0.15f, 1.0f };
+	constexpr Vector4 kApproachRingColor = { 1.0f, 0.55f, 0.15f, 0.95f };
+	constexpr Vector4 kRushSubColor = { 1.0f, 0.92f, 0.25f, 1.0f };
+	constexpr Vector4 kRushRingColor = { 1.0f, 0.20f, 0.15f, 1.0f };
+
+	constexpr float kIdleSpinSpeed = 1.0f;
+	constexpr float kApproachSpinSpeed = 2.4f;
+	constexpr float kRushSpinSpeed = 6.5f;
+	constexpr float kRushStrobeFreq = 36.0f;
+	constexpr float kRushStrobeLow = 0.35f;
+
+	constexpr float kBodyRotSpeedX = 0.7f;
+	constexpr float kBodyRotSpeedY = 1.1f;
+	constexpr float kSubRotSpeedX = 1.2f;
+	constexpr float kSubRotSpeedY = 0.9f;
+	constexpr float kSubRotSpeedZ = 0.8f;
+	constexpr float kOrbitRingTiltX = 0.6f;
+	constexpr float kOrbitRingRotSpeedX = 1.4f;
+	constexpr float kOrbitRingRotSpeedY = 1.9f;
+
+	constexpr float kSpawnBodyDurationRatio = 0.72f;
+	constexpr float kSpawnSubStartRatio = 0.18f;
+	constexpr float kSpawnSubDurationRatio = 0.68f;
+	constexpr float kSpawnRingStartRatio = 0.38f;
+	constexpr float kSpawnRingDurationRatio = 0.62f;
+	constexpr float kSpawnSpinBoostMax = 5.5f;
+	constexpr float kSpawnFlickerFreq = 40.0f;
+	constexpr float kSpawnFillEnableThreshold = 0.75f;
+}
+
 RusherEnemy::RusherEnemy() = default;
 RusherEnemy::~RusherEnemy() = default;
 
@@ -41,30 +82,30 @@ void RusherEnemy::Initialize(Object3d* model, Camera* camera, const Vector3& pos
 
 void RusherEnemy::InitializeVisuals() {
 	// 外殻（基底の wireframeBody_ を正八面体・黒面塗りつぶしに設定）
-	wireframeColor_ = { 1.0f, 0.20f, 0.25f, 1.0f };
+	wireframeColor_ = kIdleBodyColor;
 	if (wireframeBody_) {
-		wireframeBody_->CreateOctahedron(0.95f);
+		wireframeBody_->CreateOctahedron(kBodyOctahedronRadius);
 		wireframeBody_->SetColor(wireframeColor_);
 		wireframeBody_->SetFillEnabled(true);
-		wireframeBody_->SetFillColor({ 0.0f, 0.0f, 0.0f, 1.0f });
+		wireframeBody_->SetFillColor(kFillBlackColor);
 	}
 
 	// 交差回転するボックスフレーム（黒面塗りつぶし）
 	subFrame_ = std::make_unique<WireframeObject>();
 	subFrame_->Initialize();
-	subFrame_->CreateBox({ 0.90f, 0.90f, 0.90f });
+	subFrame_->CreateBox(kSubFrameBoxSize);
 	subFrame_->SetCamera(camera_);
-	subFrame_->SetColor({ 1.0f, 0.45f, 0.15f, 1.0f });
+	subFrame_->SetColor(kIdleSubColor);
 	subFrame_->SetFillEnabled(true);
-	subFrame_->SetFillColor({ 0.0f, 0.0f, 0.0f, 1.0f });
+	subFrame_->SetFillColor(kFillBlackColor);
 	subFrame_->GetWorldTransform().parent = &worldTransform_;
 
 	// 外周ジャイロリング
 	orbitRing_ = std::make_unique<WireframeObject>();
 	orbitRing_->Initialize();
-	orbitRing_->CreateRing(1.15f, 24, 0);
+	orbitRing_->CreateRing(kOrbitRingRadius, kOrbitRingSegments, 0);
 	orbitRing_->SetCamera(camera_);
-	orbitRing_->SetColor({ 1.0f, 0.30f, 0.20f, 0.85f });
+	orbitRing_->SetColor(kIdleRingColor);
 	orbitRing_->GetWorldTransform().parent = &worldTransform_;
 }
 
@@ -98,47 +139,47 @@ void RusherEnemy::Update() {
 void RusherEnemy::UpdateVisuals(float dt) {
 	visualTime_ += dt;
 
-	float spinSpeed = 1.0f;
-	Vector4 bodyCol = { 1.0f, 0.20f, 0.28f, 1.0f };
-	Vector4 subCol  = { 1.0f, 0.48f, 0.15f, 1.0f };
-	Vector4 ringCol = { 1.0f, 0.28f, 0.22f, 0.85f };
+	float spinSpeed = kIdleSpinSpeed;
+	Vector4 bodyCol = kIdleBodyColor;
+	Vector4 subCol  = kIdleSubColor;
+	Vector4 ringCol = kIdleRingColor;
 
 	if (phase_ == Phase::kApproach) {
-		spinSpeed = 2.4f;
-		bodyCol = { 1.0f, 0.38f, 0.12f, 1.0f };
-		subCol  = { 1.0f, 0.72f, 0.15f, 1.0f };
-		ringCol = { 1.0f, 0.55f, 0.15f, 0.95f };
+		spinSpeed = kApproachSpinSpeed;
+		bodyCol = kApproachBodyColor;
+		subCol  = kApproachSubColor;
+		ringCol = kApproachRingColor;
 	} else if (phase_ == Phase::kRush) {
-		spinSpeed = 6.5f;
-		float strobe = (std::sin(visualTime_ * 36.0f) > 0.0f) ? 1.0f : 0.35f;
+		spinSpeed = kRushSpinSpeed;
+		float strobe = (std::sin(visualTime_ * kRushStrobeFreq) > 0.0f) ? 1.0f : kRushStrobeLow;
 		bodyCol = { 1.0f, 0.15f + 0.75f * strobe, 0.10f, 1.0f };
-		subCol  = { 1.0f, 0.92f, 0.25f, 1.0f };
-		ringCol = { 1.0f, 0.20f, 0.15f, 1.0f };
+		subCol  = kRushSubColor;
+		ringCol = kRushRingColor;
 	}
 
 	wireframeColor_ = bodyCol;
 
 	if (wireframeBody_) {
 		auto& tf = wireframeBody_->GetWorldTransform();
-		tf.rotation.x += 0.7f * spinSpeed * dt;
-		tf.rotation.y += 1.1f * spinSpeed * dt;
+		tf.rotation.x += kBodyRotSpeedX * spinSpeed * dt;
+		tf.rotation.y += kBodyRotSpeedY * spinSpeed * dt;
 		wireframeBody_->SetColor(bodyCol);
 		wireframeBody_->Update();
 	}
 
 	if (subFrame_) {
 		auto& tf = subFrame_->GetWorldTransform();
-		tf.rotation.x -= 1.2f * spinSpeed * dt;
-		tf.rotation.y += 0.9f * spinSpeed * dt;
-		tf.rotation.z += 0.8f * spinSpeed * dt;
+		tf.rotation.x -= kSubRotSpeedX * spinSpeed * dt;
+		tf.rotation.y += kSubRotSpeedY * spinSpeed * dt;
+		tf.rotation.z += kSubRotSpeedZ * spinSpeed * dt;
 		subFrame_->SetColor(subCol);
 		subFrame_->Update();
 	}
 
 	if (orbitRing_) {
 		auto& tf = orbitRing_->GetWorldTransform();
-		tf.rotation.x = 0.6f + visualTime_ * 1.4f * spinSpeed;
-		tf.rotation.y = visualTime_ * 1.9f * spinSpeed;
+		tf.rotation.x = kOrbitRingTiltX + visualTime_ * kOrbitRingRotSpeedX * spinSpeed;
+		tf.rotation.y = visualTime_ * kOrbitRingRotSpeedY * spinSpeed;
 		orbitRing_->SetColor(ringCol);
 		orbitRing_->Update();
 	}
@@ -147,17 +188,17 @@ void RusherEnemy::UpdateVisuals(float dt) {
 void RusherEnemy::UpdateSpawnVisuals(float materializeProgress, float dt) {
 	visualTime_ += dt;
 
-	float bodyProg = (std::clamp)(materializeProgress / 0.72f, 0.0f, 1.0f);
-	float subProg  = (std::clamp)((materializeProgress - 0.18f) / 0.68f, 0.0f, 1.0f);
-	float ringProg = (std::clamp)((materializeProgress - 0.38f) / 0.62f, 0.0f, 1.0f);
+	float bodyProg = (std::clamp)(materializeProgress / kSpawnBodyDurationRatio, 0.0f, 1.0f);
+	float subProg  = (std::clamp)((materializeProgress - kSpawnSubStartRatio) / kSpawnSubDurationRatio, 0.0f, 1.0f);
+	float ringProg = (std::clamp)((materializeProgress - kSpawnRingStartRatio) / kSpawnRingDurationRatio, 0.0f, 1.0f);
 
-	float spinBoost = 1.0f + (1.0f - materializeProgress) * 5.5f;
-	float flicker = 0.5f + 0.5f * std::sin(visualTime_ * 40.0f);
+	float spinBoost = 1.0f + (1.0f - materializeProgress) * kSpawnSpinBoostMax;
+	float flicker = 0.5f + 0.5f * std::sin(visualTime_ * kSpawnFlickerFreq);
 	float flash = (1.0f - materializeProgress) * flicker;
 
 	if (wireframeBody_) {
 		wireframeBody_->SetDrawRatio(bodyProg);
-		wireframeBody_->SetFillEnabled(bodyProg >= 0.75f);
+		wireframeBody_->SetFillEnabled(bodyProg >= kSpawnFillEnableThreshold);
 		auto& tf = wireframeBody_->GetWorldTransform();
 		tf.rotation.x += 0.9f * spinBoost * dt;
 		tf.rotation.y += 1.4f * spinBoost * dt;

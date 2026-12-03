@@ -7,6 +7,25 @@
 
 using namespace MathUtility;
 
+namespace {
+	constexpr float kColliderRadius = 0.2f;
+	constexpr float kTrailStepDist = 0.25f;
+	constexpr int kMinTrailSteps = 1;
+	constexpr int kMaxTrailSteps = 16;
+	constexpr Vector4 kReflectedTrailColor = { 1.0f, 0.04f, 0.06f, 1.0f };
+	constexpr Vector4 kNormalTrailColor = { 0.2f, 0.75f, 1.0f, 1.0f };
+	constexpr Vector3 kReflectedTrailScale = { 0.65f, 0.65f, 0.65f };
+	constexpr Vector3 kNormalTrailScale = { 0.45f, 0.45f, 0.45f };
+	constexpr float kReflectedTrailLifeTime = 0.11f;
+	constexpr float kNormalTrailLifeTime = 0.07f;
+	constexpr Vector4 kReflectedCoreColor = { 1.0f, 0.22f, 0.18f, 1.0f };
+	constexpr Vector4 kNormalCoreColor = { 0.8f, 0.95f, 1.0f, 1.0f };
+	constexpr Vector3 kReflectedCoreScale = { 0.90f, 0.90f, 0.90f };
+	constexpr Vector3 kNormalCoreScale = { 0.65f, 0.65f, 0.65f };
+	constexpr float kReflectedCoreLifeTime = 0.07f;
+	constexpr float kNormalCoreLifeTime = 0.05f;
+}
+
 void NormalPlayerBullet::Initialize(const PlayerBulletParam& param) {
 	if (!model_) {
 		model_ = std::make_unique<Object3d>();
@@ -20,9 +39,9 @@ void NormalPlayerBullet::Initialize(const PlayerBulletParam& param) {
 	worldTransform_.UpdateMatrix();
 	velocity_ = param.velocity;
 
-	// コライダーの初期設定 (球, 半径 0.2)
+	// コライダーの初期設定 (球)
 	SetShape(ColliderShape::kSphere);
-	SetSphere({ 0.2f });
+	SetSphere({ kColliderRadius });
 
 	prevWorldPos_ = param.position;
 	deathTimer_ = kLifeTime;
@@ -53,23 +72,18 @@ void NormalPlayerBullet::Update(const std::list<EnemyBase*>& enemies) {
 	Vector3 endPos = worldTransform_.translation;
 	Vector3 diff = endPos - startPos;
 	float totalDist = Length(diff);
-	float stepDist = 0.25f;
-	int numSteps = static_cast<int>(totalDist / stepDist);
-	if (numSteps < 1) {
-		numSteps = 1;
+	int numSteps = static_cast<int>(totalDist / kTrailStepDist);
+	if (numSteps < kMinTrailSteps) {
+		numSteps = kMinTrailSteps;
 	}
-	if (numSteps > 16) {
-		numSteps = 16;
+	if (numSteps > kMaxTrailSteps) {
+		numSteps = kMaxTrailSteps;
 	}
 
 	// 跳ね返された弾は鮮やかな赤色、通常弾はシアン
-	Vector4 trailColor = isReflected_
-		? Vector4{ 1.0f, 0.04f, 0.06f, 1.0f }  // 真紅（敵の攻撃弾）
-		: Vector4{ 0.2f, 0.75f, 1.0f, 1.0f };  // 鮮やかなシアン
-	Vector3 trailScale = isReflected_
-		? Vector3{ 0.65f, 0.65f, 0.65f }
-		: Vector3{ 0.45f, 0.45f, 0.45f };
-	float trailLifeTime = isReflected_ ? 0.11f : 0.07f;
+	const Vector4& trailColor = isReflected_ ? kReflectedTrailColor : kNormalTrailColor;
+	const Vector3& trailScale = isReflected_ ? kReflectedTrailScale : kNormalTrailScale;
+	float trailLifeTime = isReflected_ ? kReflectedTrailLifeTime : kNormalTrailLifeTime;
 
 	for (int i = 0; i < numSteps; ++i) {
 		float t = static_cast<float>(i) / static_cast<float>(numSteps);
@@ -78,13 +92,9 @@ void NormalPlayerBullet::Update(const std::list<EnemyBase*>& enemies) {
 	}
 
 	// 弾頭のコア（跳ね返された弾は赤く光る高輝度コア）
-	Vector4 coreColor = isReflected_
-		? Vector4{ 1.0f, 0.22f, 0.18f, 1.0f }
-		: Vector4{ 0.8f, 0.95f, 1.0f, 1.0f };
-	Vector3 coreScale = isReflected_
-		? Vector3{ 0.90f, 0.90f, 0.90f }
-		: Vector3{ 0.65f, 0.65f, 0.65f };
-	float coreLifeTime = isReflected_ ? 0.07f : 0.05f;
+	const Vector4& coreColor = isReflected_ ? kReflectedCoreColor : kNormalCoreColor;
+	const Vector3& coreScale = isReflected_ ? kReflectedCoreScale : kNormalCoreScale;
+	float coreLifeTime = isReflected_ ? kReflectedCoreLifeTime : kNormalCoreLifeTime;
 	ParticleManager::GetInstance()->Emit("BulletTrail", endPos, {0.0f, 0.0f, 0.0f}, coreColor, coreScale, coreLifeTime, 1);
 
 	if (!isDead_) {

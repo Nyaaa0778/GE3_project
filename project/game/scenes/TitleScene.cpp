@@ -1,5 +1,6 @@
 #include "TitleScene.h"
 
+#include <numbers>
 #include <MyEngine.h>
 
 #include "DebugCamera.h"
@@ -21,7 +22,7 @@ void TitleScene::Initialize() {
 	// 0. 最背面用の黒スプライト初期化（クリアカラーを変更せず背景を黒にする）
 	backgroundSprite_ = std::make_unique<Sprite>();
 	backgroundSprite_->Initialize("white.png", {0.0f, 0.0f}, {0.0f, 0.0f});
-	backgroundSprite_->SetSize({1280.0f, 720.0f});
+	backgroundSprite_->SetSize({static_cast<float>(WinApp::kClientWidth), static_cast<float>(WinApp::kClientHeight)});
 	backgroundSprite_->SetColor({0.0f, 0.0f, 0.0f, 1.0f}); // 完全な黒
 
 	// 1. 通常カメラの初期化（サイバーシティを上空から見下ろす俯瞰オービットカメラ）
@@ -186,7 +187,7 @@ void TitleScene::UpdateOrbitCamera() {
 	const float dt = 0.016f;
 	orbitAngle_ += orbitSpeed_ * dt;
 	// 角度の正規化 (0〜2pi)
-	const float kTwoPi = 6.2831853f;
+	constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
 	if (orbitAngle_ > kTwoPi) {
 		orbitAngle_ -= kTwoPi;
 	} else if (orbitAngle_ < -kTwoPi) {

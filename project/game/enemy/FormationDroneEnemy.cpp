@@ -9,6 +9,44 @@
 
 using namespace MathUtility;
 
+namespace {
+	constexpr float kDroneBodyScale = 0.6f;
+	constexpr float kDroneWarningScale = 0.85f;
+	constexpr float kSpawnDelayFactor = 0.25f;
+	constexpr float kBodyOctahedronRadius = 1.15f;
+	constexpr Vector3 kBodyMeshScale = { 1.0f, 0.70f, 1.45f };
+	constexpr float kRingRadius = 1.30f;
+	constexpr int kRingSegments = 20;
+	constexpr Vector4 kDroneBodyColor = { 1.0f, 0.45f, 0.12f, 1.0f };
+	constexpr Vector4 kDroneRingColor = { 1.0f, 0.80f, 0.20f, 0.90f };
+	constexpr Vector4 kFillBlackColor = { 0.0f, 0.0f, 0.0f, 1.0f };
+
+	constexpr float kBodySpinSpeed = 3.2f;
+	constexpr float kRingRotSpeedX = 2.2f;
+	constexpr float kRingRotSpeedY = 3.0f;
+
+	constexpr float kSpawnBodyDurationRatio = 0.78f;
+	constexpr float kSpawnRingStartRatio = 0.30f;
+	constexpr float kSpawnRingDurationRatio = 0.70f;
+	constexpr float kSpawnSpinBoostMax = 5.0f;
+	constexpr float kSpawnFlickerFreq = 42.0f;
+	constexpr float kSpawnFillEnableThreshold = 0.75f;
+	constexpr float kSpawnBodySpinRate = 4.5f;
+	constexpr float kSpawnRingSpinRateX = 2.6f;
+	constexpr float kSpawnRingSpinRateY = 3.4f;
+	constexpr float kMinDrawThreshold = 0.001f;
+
+	constexpr float kSineWaveFreqXRatio = 0.5f;
+	constexpr float kSineWaveAmpXRatio = 0.4f;
+	constexpr float kCircleSpeedRatio = 0.6f;
+	constexpr float kSlalomAmpRatio = 1.6f;
+	constexpr float kFigureEightFreqYRatio = 2.0f;
+	constexpr float kFigureEightAmpYRatio = 0.5f;
+	constexpr float kFigureEightSpeedRatio = 0.7f;
+	constexpr float kMinVelocityLength = 0.0001f;
+	constexpr float kBankRollFactor = 2.0f;
+}
+
 FormationDroneEnemy::FormationDroneEnemy() = default;
 FormationDroneEnemy::~FormationDroneEnemy() = default;
 
@@ -37,26 +75,26 @@ void FormationDroneEnemy::Initialize(Object3d* model, Camera* camera, const Vect
 	SetAABB({ gv->GetVector3Value(group, "CollisionSize", kCollisionSize) });
 
 	// ドローン用の小型スケール＆警告サイズ・編隊内の時間差出現ディレイ設定
-	worldTransform_.scale = { 0.6f, 0.6f, 0.6f };
+	worldTransform_.scale = { kDroneBodyScale, kDroneBodyScale, kDroneBodyScale };
 	baseScale_ = worldTransform_.scale;
-	SetWarningScale(0.85f);
-	SetSpawnDelay(config_.phaseOffset * 0.25f);
+	SetWarningScale(kDroneWarningScale);
+	SetSpawnDelay(config_.phaseOffset * kSpawnDelayFactor);
 
 	// 幾何学ドローンビジュアル（黒面塗りつぶし＋ネオンアンバーエッジ）
-	wireframeColor_ = { 1.0f, 0.45f, 0.12f, 1.0f };
+	wireframeColor_ = kDroneBodyColor;
 	if (wireframeBody_) {
-		wireframeBody_->CreateOctahedron(1.15f);
+		wireframeBody_->CreateOctahedron(kBodyOctahedronRadius);
 		wireframeBody_->SetColor(wireframeColor_);
 		wireframeBody_->SetFillEnabled(true);
-		wireframeBody_->SetFillColor({ 0.0f, 0.0f, 0.0f, 1.0f });
-		wireframeBody_->GetWorldTransform().scale = { 1.0f, 0.70f, 1.45f };
+		wireframeBody_->SetFillColor(kFillBlackColor);
+		wireframeBody_->GetWorldTransform().scale = kBodyMeshScale;
 	}
 
 	droneRing_ = std::make_unique<WireframeObject>();
 	droneRing_->Initialize();
-	droneRing_->CreateRing(1.30f, 20, 0);
+	droneRing_->CreateRing(kRingRadius, kRingSegments, 0);
 	droneRing_->SetCamera(camera_);
-	droneRing_->SetColor({ 1.0f, 0.80f, 0.20f, 0.90f });
+	droneRing_->SetColor(kDroneRingColor);
 	droneRing_->GetWorldTransform().parent = &worldTransform_;
 
 	// 初期位置の設定
@@ -101,32 +139,32 @@ void FormationDroneEnemy::Update() {
 
 	// ドローン本体のロールスピン＆リング回転
 	if (wireframeBody_) {
-		wireframeBody_->GetWorldTransform().rotation.z = elapsedTime_ * 3.2f;
+		wireframeBody_->GetWorldTransform().rotation.z = elapsedTime_ * kBodySpinSpeed;
 		wireframeBody_->Update();
 	}
 	if (droneRing_) {
 		auto& tf = droneRing_->GetWorldTransform();
-		tf.rotation = { elapsedTime_ * 2.2f, elapsedTime_ * 3.0f, 0.0f };
+		tf.rotation = { elapsedTime_ * kRingRotSpeedX, elapsedTime_ * kRingRotSpeedY, 0.0f };
 		droneRing_->Update();
 	}
 }
 
 void FormationDroneEnemy::UpdateSpawnVisuals(float materializeProgress, float dt) {
-	float bodyProg = (std::clamp)(materializeProgress / 0.78f, 0.0f, 1.0f);
-	float ringProg = (std::clamp)((materializeProgress - 0.30f) / 0.70f, 0.0f, 1.0f);
+	float bodyProg = (std::clamp)(materializeProgress / kSpawnBodyDurationRatio, 0.0f, 1.0f);
+	float ringProg = (std::clamp)((materializeProgress - kSpawnRingStartRatio) / kSpawnRingDurationRatio, 0.0f, 1.0f);
 
-	float spinBoost = 1.0f + (1.0f - materializeProgress) * 5.0f;
-	float flicker = 0.5f + 0.5f * std::sin(spawnTimer_ * 42.0f);
+	float spinBoost = 1.0f + (1.0f - materializeProgress) * kSpawnSpinBoostMax;
+	float flicker = 0.5f + 0.5f * std::sin(spawnTimer_ * kSpawnFlickerFreq);
 	float flash = (1.0f - materializeProgress) * flicker;
 
 	if (wireframeBody_) {
 		wireframeBody_->SetDrawRatio(bodyProg);
-		wireframeBody_->SetFillEnabled(bodyProg >= 0.75f);
-		wireframeBody_->GetWorldTransform().rotation.z += 4.5f * spinBoost * dt;
+		wireframeBody_->SetFillEnabled(bodyProg >= kSpawnFillEnableThreshold);
+		wireframeBody_->GetWorldTransform().rotation.z += kSpawnBodySpinRate * spinBoost * dt;
 		Vector4 col = {
 			1.0f,
-			0.45f * (1.0f - flash) + 0.95f * flash,
-			0.12f * (1.0f - flash) + 0.90f * flash,
+			kDroneBodyColor.y * (1.0f - flash) + 0.95f * flash,
+			kDroneBodyColor.z * (1.0f - flash) + 0.90f * flash,
 			0.35f + 0.65f * bodyProg
 		};
 		wireframeBody_->SetColor(col);
@@ -136,21 +174,21 @@ void FormationDroneEnemy::UpdateSpawnVisuals(float materializeProgress, float dt
 	if (droneRing_) {
 		droneRing_->SetDrawRatio(ringProg);
 		auto& tf = droneRing_->GetWorldTransform();
-		tf.rotation.x += 2.6f * spinBoost * dt;
-		tf.rotation.y += 3.4f * spinBoost * dt;
-		droneRing_->SetColor({ 1.0f, 0.80f + 0.20f * flash, 0.20f + 0.65f * flash, 0.90f * ringProg });
+		tf.rotation.x += kSpawnRingSpinRateX * spinBoost * dt;
+		tf.rotation.y += kSpawnRingSpinRateY * spinBoost * dt;
+		droneRing_->SetColor({ 1.0f, kDroneRingColor.y + 0.20f * flash, kDroneRingColor.z + 0.65f * flash, kDroneRingColor.w * ringProg });
 		droneRing_->Update();
 	}
 }
 
 void FormationDroneEnemy::DrawSpawningBody(float materializeProgress) {
-	if (materializeProgress <= 0.001f) {
+	if (materializeProgress <= kMinDrawThreshold) {
 		return;
 	}
-	if (wireframeBody_ && wireframeBody_->GetDrawRatio() > 0.001f) {
+	if (wireframeBody_ && wireframeBody_->GetDrawRatio() > kMinDrawThreshold) {
 		wireframeBody_->Draw();
 	}
-	if (droneRing_ && droneRing_->GetDrawRatio() > 0.001f) {
+	if (droneRing_ && droneRing_->GetDrawRatio() > kMinDrawThreshold) {
 		droneRing_->Draw();
 	}
 }
@@ -159,7 +197,7 @@ void FormationDroneEnemy::OnSpawnComplete() {
 	EnemyBase::OnSpawnComplete();
 	if (droneRing_) {
 		droneRing_->SetDrawRatio(1.0f);
-		droneRing_->SetColor({ 1.0f, 0.80f, 0.20f, 0.90f });
+		droneRing_->SetColor(kDroneRingColor);
 		droneRing_->Update();
 	}
 }
@@ -196,7 +234,7 @@ Vector3 FormationDroneEnemy::CalculatePosition(float t) {
 		// 手前へ前進しつつ、上下・左右にサイン波ウェーブ
 		Vector3 forward = config_.moveDirection * (config_.speed * t);
 		float waveY = std::sin(t * config_.waveFrequency + config_.phaseOffset) * config_.waveAmplitude;
-		float waveX = std::cos(t * config_.waveFrequency * 0.5f + config_.phaseOffset) * (config_.waveAmplitude * 0.4f);
+		float waveX = std::cos(t * config_.waveFrequency * kSineWaveFreqXRatio + config_.phaseOffset) * (config_.waveAmplitude * kSineWaveAmpXRatio);
 		pos += forward + Vector3{ waveX, waveY, 0.0f };
 		break;
 	}
@@ -208,14 +246,14 @@ Vector3 FormationDroneEnemy::CalculatePosition(float t) {
 			std::sin(angle) * config_.waveAmplitude,
 			0.0f
 		};
-		Vector3 forward = config_.moveDirection * (config_.speed * 0.6f * t);
+		Vector3 forward = config_.moveDirection * (config_.speed * kCircleSpeedRatio * t);
 		pos += forward + circleOffset;
 		break;
 	}
 	case DroneFlightPattern::kSlalom: {
 		// 左右に大きくS字蛇行しながら前進
 		Vector3 forward = config_.moveDirection * (config_.speed * t);
-		float waveX = std::sin(t * config_.waveFrequency + config_.phaseOffset) * (config_.waveAmplitude * 1.6f);
+		float waveX = std::sin(t * config_.waveFrequency + config_.phaseOffset) * (config_.waveAmplitude * kSlalomAmpRatio);
 		pos += forward + Vector3{ waveX, 0.0f, 0.0f };
 		break;
 	}
@@ -223,8 +261,8 @@ Vector3 FormationDroneEnemy::CalculatePosition(float t) {
 		// 8の字旋回を描きながら前進
 		float angle = t * config_.waveFrequency + config_.phaseOffset;
 		float waveX = std::sin(angle) * config_.waveAmplitude;
-		float waveY = std::sin(angle * 2.0f) * (config_.waveAmplitude * 0.5f);
-		Vector3 forward = config_.moveDirection * (config_.speed * 0.7f * t);
+		float waveY = std::sin(angle * kFigureEightFreqYRatio) * (config_.waveAmplitude * kFigureEightAmpYRatio);
+		Vector3 forward = config_.moveDirection * (config_.speed * kFigureEightSpeedRatio * t);
 		pos += forward + Vector3{ waveX, waveY, 0.0f };
 		break;
 	}
@@ -235,14 +273,14 @@ Vector3 FormationDroneEnemy::CalculatePosition(float t) {
 
 void FormationDroneEnemy::UpdateRotation(const Vector3& velocity) {
 	float len = Length(velocity);
-	if (len > 0.0001f) {
+	if (len > kMinVelocityLength) {
 		// 進行方向に向ける（ヨー・ピッチ）
 		float yaw = std::atan2(velocity.x, velocity.z);
 		float horizontalLen = std::sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
 		float pitch = std::atan2(-velocity.y, horizontalLen);
 
 		// 左右旋回に応じたバンク角（ロール）を付加
-		float roll = -velocity.x * 2.0f;
+		float roll = -velocity.x * kBankRollFactor;
 
 		worldTransform_.rotation = { pitch, yaw, roll };
 	}

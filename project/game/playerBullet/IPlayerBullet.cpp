@@ -5,6 +5,7 @@
 
 #include <MyEngine.h>
 #include <MathUtility.h>
+#include <numbers>
 #include "ParticleManager.h"
 
 using namespace MathUtility;
@@ -18,7 +19,7 @@ void IPlayerBullet::OnCollision() {
 	if (isReflected_ && !isDead_) {
 		Vector3 pos = worldTransform_.GetWorldPosition();
 		for (int i = 0; i < 12; ++i) {
-			float angle = (static_cast<float>(i) / 12.0f) * 6.2831853f;
+			float angle = (static_cast<float>(i) / 12.0f) * (2.0f * std::numbers::pi_v<float>);
 			Vector3 vel = {
 				std::cos(angle) * 5.0f,
 				std::sin(angle) * 5.0f,

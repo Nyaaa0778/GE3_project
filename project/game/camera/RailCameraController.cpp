@@ -16,6 +16,31 @@
 
 using namespace MathUtility;
 
+namespace {
+	constexpr float kDefaultRailSpeed = 0.32f;
+	constexpr float kMinTangentLength = 0.0001f;
+	constexpr float kMaxSplineTimeStep = 0.1f;
+	constexpr float kDefaultFallbackGoalZ = 150.0f;
+	constexpr float kDefaultPlayerGoalOffset = 20.0f;
+	constexpr float kCatmullRomHalf = 0.5f;
+
+#ifdef USE_IMGUI
+	constexpr float kSpeedSliderMin = 0.001f;
+	constexpr float kSpeedSliderMax = 0.5f;
+	constexpr int kDebugSplineSegments = 150;
+	constexpr float kDebugSplineLineWidth = 2.0f;
+	constexpr float kDebugGoalLineWidth = 1.5f;
+	constexpr float kDebugNodeRadiusNormal = 4.0f;
+	constexpr float kDebugNodeRadiusSelected = 6.0f;
+	constexpr float kDebugNodeRadiusDragged = 8.0f;
+	constexpr float kDebugNodeOutlineOffset = 1.0f;
+	constexpr float kDebugLabelOffsetX = 8.0f;
+	constexpr float kDebugLabelOffsetY = -8.0f;
+	constexpr float kDebugGoalNodeRadius = 5.0f;
+	constexpr float kDebugGoalOutlineRadius = 6.5f;
+#endif
+}
+
 RailCameraController::RailCameraController() = default;
 RailCameraController::~RailCameraController() = default;
 
@@ -39,7 +64,7 @@ void RailCameraController::Initialize(Camera* camera, const std::vector<Vector3>
 	splineTime_ = 0.0f;
 	isPlaying_ = true;
 	isLoop_ = false;
-	speed_ = 0.32f;
+	speed_ = kDefaultRailSpeed;
 
 	worldTransform_.Initialize();
 	
@@ -62,11 +87,11 @@ void RailCameraController::Update(bool activeController) {
 		Vector3 tangentForSpeed = EvaluateSplineTangent(controlPoints_, splineTime_);
 		float tangentLength = Length(tangentForSpeed);
 		float timeStep = speed_;
-		if (tangentLength > 0.0001f) {
+		if (tangentLength > kMinTangentLength) {
 			timeStep = speed_ / tangentLength;
-			// 急激なワープを防ぐため、1フレームあたりの最大ステップを0.1にクランプ
-			if (timeStep > 0.1f) {
-				timeStep = 0.1f;
+			// 急激なワープを防ぐため、1フレームあたりの最大ステップをクランプ
+			if (timeStep > kMaxSplineTimeStep) {
+				timeStep = kMaxSplineTimeStep;
 			}
 		}
 		splineTime_ += timeStep;
@@ -102,7 +127,7 @@ void RailCameraController::Update(bool activeController) {
 	ImGui::SeparatorText("Playback Controls");
 	ImGui::Checkbox("Play Path", &isPlaying_);
 	ImGui::Checkbox("Loop Path", &isLoop_);
-	if (ImGui::SliderFloat("Speed", &speed_, 0.001f, 0.5f, "%.4f")) {
+	if (ImGui::SliderFloat("Speed", &speed_, kSpeedSliderMin, kSpeedSliderMax, "%.4f")) {
 		GlobalVariables::GetInstance()->SetValue("StageConfig", "RailSpeed", speed_);
 	}
 	
@@ -128,7 +153,7 @@ void RailCameraController::ApplySplineTransform(bool syncCamera) {
 	worldTransform_.translation = EvaluateSpline(controlPoints_, splineTime_);
 
 	Vector3 tangent = EvaluateSplineTangent(controlPoints_, splineTime_);
-	if (Length(tangent) > 0.0001f) {
+	if (Length(tangent) > kMinTangentLength) {
 		tangent = Normalize(tangent);
 		float yaw = atan2f(tangent.x, tangent.z);
 		float pitch = atan2f(-tangent.y, sqrtf(tangent.x * tangent.x + tangent.z * tangent.z));
@@ -158,13 +183,12 @@ void RailCameraController::DrawDebugSpline() {
 
 	// 1. スプライン軌跡の描画
 	if (controlPoints_.size() >= 2) {
-		const int segments = 150;
 		float totalTime = static_cast<float>(controlPoints_.size() - 1);
 		Vector2 prevScreen = { 0.0f, 0.0f };
 		bool hasPrev = false;
 
-		for (int i = 0; i <= segments; ++i) {
-			float t = (static_cast<float>(i) / static_cast<float>(segments)) * totalTime;
+		for (int i = 0; i <= kDebugSplineSegments; ++i) {
+			float t = (static_cast<float>(i) / static_cast<float>(kDebugSplineSegments)) * totalTime;
 			Vector3 worldPt = EvaluateSpline(controlPoints_, t);
 			Vector2 screenPt;
 			if (WorldToScreen(worldPt, screenPt)) {
@@ -173,7 +197,7 @@ void RailCameraController::DrawDebugSpline() {
 						ImVec2(prevScreen.x, prevScreen.y),
 						ImVec2(screenPt.x, screenPt.y),
 						IM_COL32(0, 255, 255, 255), // 水色
-						2.0f
+						kDebugSplineLineWidth
 					);
 				}
 				prevScreen = screenPt;
@@ -192,27 +216,27 @@ void RailCameraController::DrawDebugSpline() {
 			bool isDragged = (static_cast<int>(i) == draggedPointIndex_);
 
 			ImU32 color = IM_COL32(255, 165, 0, 255); // オレンジ
-			float radius = 4.0f;
+			float radius = kDebugNodeRadiusNormal;
 
 			if (isDragged) {
 				color = IM_COL32(255, 0, 0, 255); // 赤
-				radius = 8.0f;
+				radius = kDebugNodeRadiusDragged;
 			} else if (isSelected) {
 				color = IM_COL32(255, 255, 0, 255); // 黄色
-				radius = 6.0f;
+				radius = kDebugNodeRadiusSelected;
 			}
 
 			drawList->AddCircleFilled(ImVec2(screenPos.x, screenPos.y), radius, color);
-			drawList->AddCircle(ImVec2(screenPos.x, screenPos.y), radius + 1.0f, IM_COL32(0, 0, 0, 255), 0, 1.0f);
+			drawList->AddCircle(ImVec2(screenPos.x, screenPos.y), radius + kDebugNodeOutlineOffset, IM_COL32(0, 0, 0, 255), 0, 1.0f);
 
 			std::string label = "P" + std::to_string(i);
-			drawList->AddText(ImVec2(screenPos.x + 8.0f, screenPos.y - 8.0f), IM_COL32(255, 255, 255, 255), label.c_str());
+			drawList->AddText(ImVec2(screenPos.x + kDebugLabelOffsetX, screenPos.y + kDebugLabelOffsetY), IM_COL32(255, 255, 255, 255), label.c_str());
 		}
 	}
 
 	// 3. 自機が到達するゴール目標地点（カメラ末尾から前方オフセット）の描画
 	if (!controlPoints_.empty()) {
-		Vector3 goalPos = CalculateGoalPosition(20.0f);
+		Vector3 goalPos = CalculateGoalPosition(kDefaultPlayerGoalOffset);
 		Vector2 goalScreenPos;
 		if (WorldToScreen(goalPos, goalScreenPos)) {
 			// カメラ終端 P_last から自機ゴール地点への接続ライン
@@ -222,14 +246,14 @@ void RailCameraController::DrawDebugSpline() {
 					ImVec2(lastPtScreen.x, lastPtScreen.y),
 					ImVec2(goalScreenPos.x, goalScreenPos.y),
 					IM_COL32(0, 255, 180, 200),
-					1.5f
+					kDebugGoalLineWidth
 				);
 			}
 
 			// ゴール目標点（鮮やかなエメラルドグリーン）
-			drawList->AddCircleFilled(ImVec2(goalScreenPos.x, goalScreenPos.y), 5.0f, IM_COL32(0, 255, 180, 255));
-			drawList->AddCircle(ImVec2(goalScreenPos.x, goalScreenPos.y), 6.5f, IM_COL32(0, 0, 0, 255), 0, 1.0f);
-			drawList->AddText(ImVec2(goalScreenPos.x + 8.0f, goalScreenPos.y - 8.0f), IM_COL32(0, 255, 180, 255), "GOAL");
+			drawList->AddCircleFilled(ImVec2(goalScreenPos.x, goalScreenPos.y), kDebugGoalNodeRadius, IM_COL32(0, 255, 180, 255));
+			drawList->AddCircle(ImVec2(goalScreenPos.x, goalScreenPos.y), kDebugGoalOutlineRadius, IM_COL32(0, 0, 0, 255), 0, 1.0f);
+			drawList->AddText(ImVec2(goalScreenPos.x + kDebugLabelOffsetX, goalScreenPos.y + kDebugLabelOffsetY), IM_COL32(0, 255, 180, 255), "GOAL");
 		}
 	}
 #endif
@@ -241,7 +265,7 @@ Vector3 RailCameraController::GetEndTangent() const {
 	}
 	float maxTime = static_cast<float>(controlPoints_.size() - 1);
 	Vector3 tangent = EvaluateSplineTangent(controlPoints_, maxTime);
-	if (Length(tangent) > 0.0001f) {
+	if (Length(tangent) > kMinTangentLength) {
 		return Normalize(tangent);
 	}
 	return { 0.0f, 0.0f, 1.0f };
@@ -249,7 +273,7 @@ Vector3 RailCameraController::GetEndTangent() const {
 
 Vector3 RailCameraController::CalculateGoalPosition(float playerDistance) const {
 	if (controlPoints_.empty()) {
-		return { 0.0f, 0.0f, 150.0f + playerDistance };
+		return { 0.0f, 0.0f, kDefaultFallbackGoalZ + playerDistance };
 	}
 	return controlPoints_.back() + GetEndTangent() * playerDistance;
 }

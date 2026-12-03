@@ -16,6 +16,23 @@
 
 using namespace MathUtility;
 
+namespace {
+	constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+	constexpr float kEngageMinDistZ = -5.0f;
+	constexpr float kHoverAnchorMaxX = 8.0f;
+	constexpr float kHoverAnchorMaxY = 4.0f;
+	constexpr float kHoverAnchorWeight = 0.5f;
+	constexpr float kHoverSwayFreqX = 1.4f;
+	constexpr float kHoverSwayAmpX = 3.5f;
+	constexpr float kHoverSwayFreqY = 1.9f;
+	constexpr float kHoverSwayAmpY = 1.3f;
+	constexpr float kHoverFollowRate = 4.5f;
+	constexpr float kCounterAlignRate = 8.0f;
+	constexpr float kAttackOpenSpinRate = 2.2f;
+	constexpr float kRetreatClimbSpeed = 2.5f;
+	constexpr float kRetreatDespawnOffsetZ = 15.0f;
+}
+
 CounterEnemy::CounterEnemy() = default;
 CounterEnemy::~CounterEnemy() = default;
 
@@ -250,33 +267,34 @@ void CounterEnemy::UpdateMovement(float dt) {
 	if (!isEngaged_ && !isRetreating_) {
 		// プレイヤーが一定距離まで近づいたら交戦ホバリング開始
 		float engageDistance = GlobalVariables::GetInstance()->GetFloatValue("CounterEnemy", "EngageDistance", kEngageDistance);
-		if (distZ <= engageDistance && distZ >= -5.0f) {
+		if (distZ <= engageDistance && distZ >= kEngageMinDistZ) {
 			isEngaged_ = true;
 			engageTimer_ = 0.0f;
-			hoverAnchorOffset_.x = std::clamp(myPos.x - playerPos.x, -8.0f, 8.0f);
-			hoverAnchorOffset_.y = std::clamp(myPos.y - playerPos.y, -4.0f, 4.0f);
+			hoverAnchorOffset_.x = std::clamp(myPos.x - playerPos.x, -kHoverAnchorMaxX, kHoverAnchorMaxX);
+			hoverAnchorOffset_.y = std::clamp(myPos.y - playerPos.y, -kHoverAnchorMaxY, kHoverAnchorMaxY);
 		}
 	} else if (isEngaged_) {
 		engageTimer_ += dt;
 
 		// プレイヤー前方 kHoverOffsetZ に並走しつつ、左右にゆったり揺れる
-		float swayX = std::sin(engageTimer_ * 1.4f) * 3.5f;
-		float swayY = std::cos(engageTimer_ * 1.9f) * 1.3f;
+		float swayX = std::sin(engageTimer_ * kHoverSwayFreqX) * kHoverSwayAmpX;
+		float swayY = std::cos(engageTimer_ * kHoverSwayFreqY) * kHoverSwayAmpY;
 
 		Vector3 targetPos = {
-			playerPos.x + hoverAnchorOffset_.x * 0.5f + swayX,
-			playerPos.y + hoverAnchorOffset_.y * 0.5f + swayY,
+			playerPos.x + hoverAnchorOffset_.x * kHoverAnchorWeight + swayX,
+			playerPos.y + hoverAnchorOffset_.y * kHoverAnchorWeight + swayY,
 			playerPos.z + GlobalVariables::GetInstance()->GetFloatValue("CounterEnemy", "HoverOffsetZ", kHoverOffsetZ)
 		};
 
-		float followRate = (std::min)(1.0f, dt * 4.5f);
+		float followRate = (std::min)(1.0f, dt * kHoverFollowRate);
 		worldTransform_.translation = worldTransform_.translation + (targetPos - worldTransform_.translation) * followRate;
 
 		if (stance_ == Stance::kCounterStance) {
-			worldTransform_.rotation.y *= (1.0f - (std::min)(1.0f, dt * 8.0f));
-			worldTransform_.rotation.x *= (1.0f - (std::min)(1.0f, dt * 8.0f));
+			float alignFactor = 1.0f - (std::min)(1.0f, dt * kCounterAlignRate);
+			worldTransform_.rotation.y *= alignFactor;
+			worldTransform_.rotation.x *= alignFactor;
 		} else {
-			worldTransform_.rotation.y += 2.2f * dt;
+			worldTransform_.rotation.y += kAttackOpenSpinRate * dt;
 		}
 
 		// 一定時間経過したら離脱フェーズへ
@@ -286,8 +304,8 @@ void CounterEnemy::UpdateMovement(float dt) {
 			isRetreating_ = true;
 		}
 	} else if (isRetreating_) {
-		worldTransform_.translation.y += 2.5f * dt;
-		if (myPos.z < playerPos.z - 15.0f) {
+		worldTransform_.translation.y += kRetreatClimbSpeed * dt;
+		if (myPos.z < playerPos.z - kRetreatDespawnOffsetZ) {
 			state_ = EnemyState::kDead;
 		}
 	}
@@ -309,7 +327,7 @@ void CounterEnemy::UpdateStance(float dt) {
 		// カウンター構え中：バリアの縁から赤いエネルギー火花が派手にゆらめく
 		if (Random::RangeInt(0, 1) == 0) {
 			Vector3 shieldPos = worldTransform_.GetWorldPosition() + Vector3{ 0.0f, 0.0f, -1.45f };
-			float angle = Random::RangeFloat(0.0f, 6.2831853f);
+			float angle = Random::RangeFloat(0.0f, kTwoPi);
 			Vector3 pPos = shieldPos + Vector3{ std::cos(angle) * 1.55f, std::sin(angle) * 1.55f, 0.0f };
 			Vector3 vel = { std::cos(angle) * 2.0f, std::sin(angle) * 2.0f, -2.0f };
 			Vector4 pCol = (Random::RangeInt(0, 2) == 0)
@@ -329,7 +347,7 @@ void CounterEnemy::UpdateStance(float dt) {
 			// 盾解除の瞬間：シアン粒子が外へ弾け「今だ！撃てる！」を明示
 			Vector3 myPos = worldTransform_.GetWorldPosition();
 			for (int i = 0; i < 10; ++i) {
-				float angle = (static_cast<float>(i) / 10.0f) * 6.2831853f;
+				float angle = (static_cast<float>(i) / 10.0f) * kTwoPi;
 				Vector3 vel = { std::cos(angle) * 4.0f, std::sin(angle) * 4.0f, -1.0f };
 				ParticleManager::GetInstance()->Emit(
 					"CircleParticle", myPos, vel,
@@ -343,7 +361,7 @@ void CounterEnemy::UpdateStance(float dt) {
 		if (!hasFiredInCurrentOpen_) {
 			if (Random::RangeInt(0, 1) == 0) {
 				Vector3 myPos = worldTransform_.GetWorldPosition();
-				float angle = Random::RangeFloat(0.0f, 6.2831853f);
+				float angle = Random::RangeFloat(0.0f, kTwoPi);
 				float r = 1.8f;
 				Vector3 offset = { std::cos(angle) * r, std::sin(angle) * r, -0.8f };
 				Vector3 vel = { -offset.x * 3.0f, -offset.y * 3.0f, 0.0f };
@@ -363,7 +381,7 @@ void CounterEnemy::UpdateStance(float dt) {
 
 				// 発射マズルフラッシュ粒子
 				for (int i = 0; i < 8; ++i) {
-					float angle = (static_cast<float>(i) / 8.0f) * 6.2831853f;
+					float angle = (static_cast<float>(i) / 8.0f) * kTwoPi;
 					Vector3 vel = { std::cos(angle) * 3.5f, std::sin(angle) * 3.5f, -3.0f };
 					ParticleManager::GetInstance()->Emit(
 						"CircleParticle", muzzlePos, vel,
@@ -380,7 +398,7 @@ void CounterEnemy::UpdateStance(float dt) {
 			// 盾再展開の瞬間：赤いリング状スパークで「またカウンター状態に入った！」を通知
 			Vector3 shieldPos = worldTransform_.GetWorldPosition() + Vector3{ 0.0f, 0.0f, -1.5f };
 			for (int i = 0; i < 12; ++i) {
-				float angle = (static_cast<float>(i) / 12.0f) * 6.2831853f;
+				float angle = (static_cast<float>(i) / 12.0f) * kTwoPi;
 				Vector3 vel = { std::cos(angle) * 4.5f, std::sin(angle) * 4.5f, -1.0f };
 				ParticleManager::GetInstance()->Emit(
 					"CircleParticle", shieldPos, vel,
@@ -709,7 +727,7 @@ void CounterEnemy::OnCounterTriggered(const Vector3& bulletPos) {
 	Vector3 shieldOrigin = worldTransform_.GetWorldPosition() + Vector3{ 0.0f, 0.0f, -1.7f };
 	Vector3 effectPos = (Length(bulletPos - shieldOrigin) < 3.5f) ? bulletPos : shieldOrigin;
 	for (int i = 0; i < 16; ++i) {
-		float angle = (static_cast<float>(i) / 16.0f) * 6.2831853f;
+		float angle = (static_cast<float>(i) / 16.0f) * kTwoPi;
 		float speed = 4.0f + Random::RangeFloat(0.0f, 5.0f);
 		Vector3 vel = {
 			std::cos(angle) * speed,

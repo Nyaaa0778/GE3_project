@@ -1,5 +1,6 @@
 #include "CounterBullet.h"
 
+#include <numbers>
 #include <MyEngine.h>
 #include <MathUtility.h>
 #include "WireframeObject.h"
@@ -7,6 +8,35 @@
 #include "TimeManager.h"
 
 using namespace MathUtility;
+
+namespace {
+	constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+	constexpr float kMinDirectionLength = 0.001f;
+	constexpr float kCoreRadius = 0.45f;
+	constexpr float kRingRadius = 0.65f;
+	constexpr int kRingSegments = 20;
+	constexpr Vector4 kCoreColor = { 1.0f, 0.15f, 0.25f, 1.0f };
+	constexpr Vector4 kRingColor = { 1.0f, 0.12f, 0.15f, 0.95f };
+	constexpr float kCoreRotSpeedX = 9.0f;
+	constexpr float kCoreRotSpeedY = 12.0f;
+	constexpr float kRingRotSpeedZ = 10.0f;
+	constexpr float kTrailStepDist = 0.3f;
+	constexpr int kMinTrailSteps = 1;
+	constexpr int kMaxTrailSteps = 12;
+	constexpr Vector4 kTrailColor = { 1.0f, 0.12f, 0.25f, 1.0f };
+	constexpr Vector3 kTrailScale = { 0.55f, 0.55f, 0.55f };
+	constexpr float kTrailLifeTime = 0.10f;
+	constexpr Vector4 kHeadColor = { 1.0f, 0.22f, 0.18f, 1.0f };
+	constexpr Vector3 kHeadScale = { 0.75f, 0.75f, 0.75f };
+	constexpr float kHeadLifeTime = 0.07f;
+	constexpr int kImpactSparkCount = 12;
+	constexpr float kImpactSparkSpeedXY = 5.0f;
+	constexpr float kImpactSparkSpeedZ = -2.0f;
+	constexpr Vector4 kImpactSparkColorA = { 1.0f, 0.15f, 0.25f, 1.0f };
+	constexpr Vector4 kImpactSparkColorB = { 1.0f, 0.85f, 0.25f, 1.0f };
+	constexpr Vector3 kImpactSparkScale = { 0.18f, 0.18f, 0.18f };
+	constexpr float kImpactSparkLifeTime = 0.30f;
+}
 
 CounterBullet::CounterBullet() = default;
 CounterBullet::~CounterBullet() = default;
@@ -19,7 +49,7 @@ void CounterBullet::Initialize(Camera* camera, const Vector3& startPos, const Ve
 
 	Vector3 toTarget = targetPos - startPos;
 	float dist = Length(toTarget);
-	if (dist > 0.001f) {
+	if (dist > kMinDirectionLength) {
 		velocity_ = Normalize(toTarget) * speed;
 	} else {
 		velocity_ = { 0.0f, 0.0f, -speed };
@@ -32,17 +62,17 @@ void CounterBullet::Initialize(Camera* camera, const Vector3& startPos, const Ve
 	// 反射弾ビジュアル：高輝度クリムゾンレッドの正八面体コア
 	coreWireframe_ = std::make_unique<WireframeObject>();
 	coreWireframe_->Initialize();
-	coreWireframe_->CreateOctahedron(0.45f);
+	coreWireframe_->CreateOctahedron(kCoreRadius);
 	coreWireframe_->SetCamera(camera);
-	coreWireframe_->SetColor({ 1.0f, 0.15f, 0.25f, 1.0f });
+	coreWireframe_->SetColor(kCoreColor);
 	coreWireframe_->GetWorldTransform().parent = &worldTransform_;
 
 	// 周囲の警告リング（鮮やかな赤）
 	ringWireframe_ = std::make_unique<WireframeObject>();
 	ringWireframe_->Initialize();
-	ringWireframe_->CreateRing(0.65f, 20, 0);
+	ringWireframe_->CreateRing(kRingRadius, kRingSegments, 0);
 	ringWireframe_->SetCamera(camera);
-	ringWireframe_->SetColor({ 1.0f, 0.12f, 0.15f, 0.95f });
+	ringWireframe_->SetColor(kRingColor);
 	ringWireframe_->GetWorldTransform().parent = &worldTransform_;
 
 	lifeTimer_ = kLifeTime;
@@ -66,14 +96,14 @@ void CounterBullet::Update() {
 	// ワイヤーフレームを高速回転させて危険感を演出
 	if (coreWireframe_) {
 		Vector3 rot = coreWireframe_->GetWorldTransform().rotation;
-		rot.x += 9.0f * dt;
-		rot.y += 12.0f * dt;
+		rot.x += kCoreRotSpeedX * dt;
+		rot.y += kCoreRotSpeedY * dt;
 		coreWireframe_->SetRotation(rot);
 		coreWireframe_->Update();
 	}
 	if (ringWireframe_) {
 		Vector3 rot = ringWireframe_->GetWorldTransform().rotation;
-		rot.z -= 10.0f * dt;
+		rot.z -= kRingRotSpeedZ * dt;
 		ringWireframe_->SetRotation(rot);
 		ringWireframe_->Update();
 	}
@@ -83,26 +113,22 @@ void CounterBullet::Update() {
 	Vector3 endPos = worldTransform_.translation;
 	Vector3 diff = endPos - startPos;
 	float totalDist = Length(diff);
-	float stepDist = 0.3f;
-	int numSteps = static_cast<int>(totalDist / stepDist);
-	if (numSteps < 1) {
-		numSteps = 1;
+	int numSteps = static_cast<int>(totalDist / kTrailStepDist);
+	if (numSteps < kMinTrailSteps) {
+		numSteps = kMinTrailSteps;
 	}
-	if (numSteps > 12) {
-		numSteps = 12;
+	if (numSteps > kMaxTrailSteps) {
+		numSteps = kMaxTrailSteps;
 	}
 
 	for (int i = 0; i < numSteps; ++i) {
 		float t = static_cast<float>(i) / static_cast<float>(numSteps);
 		Vector3 trailPos = startPos + diff * t;
-		Vector4 trailColor = { 1.0f, 0.12f, 0.25f, 1.0f }; // クリムゾンレッド
-		Vector3 trailScale = { 0.55f, 0.55f, 0.55f };
-		ParticleManager::GetInstance()->Emit("BulletTrail", trailPos, { 0.0f, 0.0f, 0.0f }, trailColor, trailScale, 0.10f, 1);
+		ParticleManager::GetInstance()->Emit("BulletTrail", trailPos, { 0.0f, 0.0f, 0.0f }, kTrailColor, kTrailScale, kTrailLifeTime, 1);
 	}
 
 	// 弾頭の高輝度レッドコア
-	Vector4 headColor = { 1.0f, 0.22f, 0.18f, 1.0f };
-	ParticleManager::GetInstance()->Emit("BulletTrail", endPos, { 0.0f, 0.0f, 0.0f }, headColor, { 0.75f, 0.75f, 0.75f }, 0.07f, 1);
+	ParticleManager::GetInstance()->Emit("BulletTrail", endPos, { 0.0f, 0.0f, 0.0f }, kHeadColor, kHeadScale, kHeadLifeTime, 1);
 
 	// 寿命管理
 	lifeTimer_ -= dt;
@@ -132,17 +158,15 @@ void CounterBullet::OnCollision() {
 
 	// 着弾時の赤いスパーク演出
 	Vector3 pos = worldTransform_.GetWorldPosition();
-	for (int i = 0; i < 12; ++i) {
-		float angle = (static_cast<float>(i) / 12.0f) * 6.2831853f;
+	for (int i = 0; i < kImpactSparkCount; ++i) {
+		float angle = (static_cast<float>(i) / static_cast<float>(kImpactSparkCount)) * kTwoPi;
 		Vector3 vel = {
-			std::cos(angle) * 5.0f,
-			std::sin(angle) * 5.0f,
-			-2.0f
+			std::cos(angle) * kImpactSparkSpeedXY,
+			std::sin(angle) * kImpactSparkSpeedXY,
+			kImpactSparkSpeedZ
 		};
-		Vector4 col = ((i % 2) == 0)
-			? Vector4{ 1.0f, 0.15f, 0.25f, 1.0f }
-			: Vector4{ 1.0f, 0.85f, 0.25f, 1.0f };
-		ParticleManager::GetInstance()->Emit("CircleParticle", pos, vel, col, { 0.18f, 0.18f, 0.18f }, 0.30f, 1);
+		Vector4 col = ((i % 2) == 0) ? kImpactSparkColorA : kImpactSparkColorB;
+		ParticleManager::GetInstance()->Emit("CircleParticle", pos, vel, col, kImpactSparkScale, kImpactSparkLifeTime, 1);
 	}
 }
 

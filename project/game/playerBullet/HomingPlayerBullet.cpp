@@ -12,6 +12,48 @@
 
 using namespace MathUtility;
 
+namespace {
+	constexpr float kMinVectorLength = 0.001f;
+	constexpr float kFallbackTargetDistance = 100.0f;
+	constexpr float kArcWidthDistRatio = 0.2f;
+	constexpr float kMinArcWidth = 2.5f;
+	constexpr float kMaxArcWidth = 7.0f;
+	constexpr float kArcWidthJitterMin = 0.9f;
+	constexpr float kArcWidthJitterMax = 1.1f;
+	constexpr float kBaseFlightSpeed = 140.0f;
+	constexpr float kMinFlightDuration = 0.25f;
+	constexpr float kMaxFlightDuration = 0.6f;
+	constexpr float kDefaultCollisionRadius = 0.8f;
+
+	constexpr float kReflectCurveFactor = 0.22f;
+	constexpr float kReflectMinTurnDist = 1.5f;
+	constexpr float kReflectTurnRate = 3.5f;
+	constexpr float kTrailStepDist = 0.25f;
+	constexpr int kMinTrailSteps = 1;
+	constexpr int kMaxReflectTrailSteps = 16;
+
+	constexpr Vector4 kReflectedTrailColor = { 1.0f, 0.04f, 0.06f, 1.0f };
+	constexpr Vector3 kReflectedTrailScale = { 0.72f, 0.72f, 0.72f };
+	constexpr float kReflectedTrailLifeTime = 0.13f;
+	constexpr Vector4 kReflectedCoreColor = { 1.0f, 0.22f, 0.18f, 1.0f };
+	constexpr Vector3 kReflectedCoreScale = { 0.98f, 0.98f, 0.98f };
+	constexpr float kReflectedCoreLifeTime = 0.08f;
+
+	constexpr float kBezierMidRatio = 0.5f;
+	constexpr float kDirectHitDistance = 2.5f;
+	constexpr Vector4 kHitParticleColor = { 1.0f, 0.4f, 0.9f, 1.0f };
+	constexpr Vector3 kHitParticleScale = { 1.2f, 1.2f, 1.2f };
+	constexpr float kHitParticleLifeTime = 0.15f;
+	constexpr uint32_t kHitParticleCount = 6;
+
+	constexpr Vector4 kHomingTrailColor = { 1.0f, 0.3f, 0.85f, 1.0f };
+	constexpr Vector3 kHomingTrailScale = { 0.45f, 0.45f, 0.45f };
+	constexpr float kHomingTrailLifeTime = 0.08f;
+	constexpr Vector4 kHomingCoreColor = { 1.0f, 0.85f, 0.95f, 1.0f };
+	constexpr Vector3 kHomingCoreScale = { 0.65f, 0.65f, 0.65f };
+	constexpr float kHomingCoreLifeTime = 0.05f;
+}
+
 void HomingPlayerBullet::Initialize(const PlayerBulletParam& param) {
 	if (!model_) {
 		model_ = std::make_unique<Object3d>();
@@ -32,15 +74,15 @@ void HomingPlayerBullet::Initialize(const PlayerBulletParam& param) {
 	} else {
 		target_ = nullptr;
 		Vector3 forward = Normalize(param.velocity);
-		if (Length(forward) < 0.001f) {
+		if (Length(forward) < kMinVectorLength) {
 			forward = { 0.0f, 0.0f, 1.0f };
 		}
-		targetPos_ = param.position + forward * 100.0f;
+		targetPos_ = param.position + forward * kFallbackTargetDistance;
 	}
 
 	Vector3 toTarget = targetPos_ - startPos_;
 	float dist = Length(toTarget);
-	if (dist > 0.001f) {
+	if (dist > kMinVectorLength) {
 		forwardDir_ = Normalize(toTarget);
 	} else {
 		forwardDir_ = { 0.0f, 0.0f, 1.0f };
@@ -59,15 +101,15 @@ void HomingPlayerBullet::Initialize(const PlayerBulletParam& param) {
 	curveSignX_ = (Random::RangeFloat(0.0f, 1.0f) > 0.5f) ? 1.0f : -1.0f;
 
 	// 距離に応じて弧の幅を動的に設定
-	arcWidth_ = std::clamp(dist * 0.2f, 2.5f, 7.0f) * Random::RangeFloat(0.9f, 1.1f);
+	arcWidth_ = std::clamp(dist * kArcWidthDistRatio, kMinArcWidth, kMaxArcWidth) * Random::RangeFloat(kArcWidthJitterMin, kArcWidthJitterMax);
 
 	// 進行速度（高速に射出して自機より常に前方を先行）
-	float duration = std::clamp(dist / 140.0f, 0.25f, 0.6f);
+	float duration = std::clamp(dist / kBaseFlightSpeed, kMinFlightDuration, kMaxFlightDuration);
 	progress_ = 0.0f;
 	progressSpeed_ = 1.0f / duration;
 
 	// コライダーの初期設定 (球)
-	float collisionRadius = GlobalVariables::GetInstance()->GetFloatValue("Player", "HomingCollisionRadius", 0.8f);
+	float collisionRadius = GlobalVariables::GetInstance()->GetFloatValue("Player", "HomingCollisionRadius", kDefaultCollisionRadius);
 	SetShape(ColliderShape::kSphere);
 	SetSphere({ collisionRadius });
 
@@ -92,8 +134,8 @@ void HomingPlayerBullet::Reflect(const Vector3& reflectPos, const Vector3& targe
 	reflectElapsed_ = 0.0f;
 
 	Vector3 toPlayer = targetPos - reflectPos;
-	if (Length(toPlayer) > 0.001f) {
-		Vector3 dir = Normalize(toPlayer) + sideDir_ * (curveSignX_ * 0.22f);
+	if (Length(toPlayer) > kMinVectorLength) {
+		Vector3 dir = Normalize(toPlayer) + sideDir_ * (curveSignX_ * kReflectCurveFactor);
 		velocity_ = Normalize(dir) * speed;
 	}
 }
@@ -115,10 +157,10 @@ void HomingPlayerBullet::Update(const std::list<EnemyBase*>& enemies) {
 		if (reflectElapsed_ < reflectDuration) {
 			Vector3 toPlayer = reflectTargetPos_ - worldTransform_.translation;
 			float distToPlayer = Length(toPlayer);
-			if (distToPlayer > 1.5f && Length(velocity_) > 0.001f) {
+			if (distToPlayer > kReflectMinTurnDist && Length(velocity_) > kMinVectorLength) {
 				Vector3 desiredDir = Normalize(toPlayer);
 				Vector3 currentDir = Normalize(velocity_);
-				float turnRate = (std::min)(1.0f, dt * 3.5f);
+				float turnRate = (std::min)(1.0f, dt * kReflectTurnRate);
 				Vector3 newDir = Normalize(currentDir + (desiredDir - currentDir) * turnRate);
 				velocity_ = newDir * reflectSpeed_;
 			}
@@ -132,16 +174,16 @@ void HomingPlayerBullet::Update(const std::list<EnemyBase*>& enemies) {
 		Vector3 endStep = worldTransform_.translation;
 		Vector3 diff = endStep - startStep;
 		float totalDist = Length(diff);
-		int numSteps = static_cast<int>(totalDist / 0.25f);
-		if (numSteps < 1) numSteps = 1;
-		if (numSteps > 16) numSteps = 16;
+		int numSteps = static_cast<int>(totalDist / kTrailStepDist);
+		if (numSteps < kMinTrailSteps) numSteps = kMinTrailSteps;
+		if (numSteps > kMaxReflectTrailSteps) numSteps = kMaxReflectTrailSteps;
 
 		for (int i = 0; i < numSteps; ++i) {
 			float t = static_cast<float>(i) / static_cast<float>(numSteps);
 			Vector3 trailPos = startStep + diff * t;
-			ParticleManager::GetInstance()->Emit("BulletTrail", trailPos, {0.0f, 0.0f, 0.0f}, { 1.0f, 0.04f, 0.06f, 1.0f }, { 0.72f, 0.72f, 0.72f }, 0.13f, 1);
+			ParticleManager::GetInstance()->Emit("BulletTrail", trailPos, {0.0f, 0.0f, 0.0f}, kReflectedTrailColor, kReflectedTrailScale, kReflectedTrailLifeTime, 1);
 		}
-		ParticleManager::GetInstance()->Emit("BulletTrail", endStep, {0.0f, 0.0f, 0.0f}, { 1.0f, 0.22f, 0.18f, 1.0f }, { 0.98f, 0.98f, 0.98f }, 0.08f, 1);
+		ParticleManager::GetInstance()->Emit("BulletTrail", endStep, {0.0f, 0.0f, 0.0f}, kReflectedCoreColor, kReflectedCoreScale, kReflectedCoreLifeTime, 1);
 
 		deathTimer_ -= dt;
 		if (deathTimer_ <= 0.0f) {
@@ -177,7 +219,7 @@ void HomingPlayerBullet::Update(const std::list<EnemyBase*>& enemies) {
 	// P2: ターゲット位置
 	float dist = Length(targetPos_ - startPos_);
 	Vector3 P0 = startPos_;
-	Vector3 P1 = startPos_ + forwardDir_ * (dist * 0.5f) + sideDir_ * (arcWidth_ * curveSignX_);
+	Vector3 P1 = startPos_ + forwardDir_ * (dist * kBezierMidRatio) + sideDir_ * (arcWidth_ * curveSignX_);
 	Vector3 P2 = targetPos_;
 
 	// EaseIn を適用して、最初は緩やかに外側へ広がり、後半で敵へ向かって加速
@@ -191,8 +233,8 @@ void HomingPlayerBullet::Update(const std::list<EnemyBase*>& enemies) {
 		Vector3 currentEnemyPos = target_->GetWorldPosition();
 		float distToEnemy = Length(newPos - currentEnemyPos);
 
-		// 進行完了(progress_ >= 1.0f) または 敵と十分接近(distToEnemy <= 2.5f)した場合、直撃確定
-		if (progress_ >= 1.0f || distToEnemy <= 2.5f) {
+		// 進行完了 または 敵と十分接近した場合、直撃確定
+		if (progress_ >= 1.0f || distToEnemy <= kDirectHitDistance) {
 			worldTransform_.translation = currentEnemyPos;
 			worldTransform_.UpdateMatrix();
 			model_->Update(&worldTransform_);
@@ -205,9 +247,7 @@ void HomingPlayerBullet::Update(const std::list<EnemyBase*>& enemies) {
 				target_ = nullptr;
 			} else {
 				// 通常着弾エフェクト用のパーティクル生成
-				Vector4 hitColor = { 1.0f, 0.4f, 0.9f, 1.0f };
-				Vector3 hitScale = { 1.2f, 1.2f, 1.2f };
-				ParticleManager::GetInstance()->Emit("BulletTrail", currentEnemyPos, {0.0f, 0.0f, 0.0f}, hitColor, hitScale, 0.15f, 6);
+				ParticleManager::GetInstance()->Emit("BulletTrail", currentEnemyPos, {0.0f, 0.0f, 0.0f}, kHitParticleColor, kHitParticleScale, kHitParticleLifeTime, kHitParticleCount);
 
 				OnCollision();
 				target_->OnCollision();
@@ -232,24 +272,17 @@ void HomingPlayerBullet::Update(const std::list<EnemyBase*>& enemies) {
 	Vector3 endStep = worldTransform_.translation;
 	Vector3 diff = endStep - startStep;
 	float totalDist = Length(diff);
-	float stepDist = 0.25f;
-	int numSteps = static_cast<int>(totalDist / stepDist);
-	if (numSteps < 1) {
-		numSteps = 1;
+	int numSteps = static_cast<int>(totalDist / kTrailStepDist);
+	if (numSteps < kMinTrailSteps) {
+		numSteps = kMinTrailSteps;
 	}
 
 	for (int i = 0; i < numSteps; ++i) {
 		float t = static_cast<float>(i) / static_cast<float>(numSteps);
 		Vector3 trailPos = startStep + diff * t;
-		Vector4 trailColor = { 1.0f, 0.3f, 0.85f, 1.0f }; // 鮮やかなピンク・マゼンタ
-		Vector3 trailScale = { 0.45f, 0.45f, 0.45f };
-		float trailLifeTime = 0.08f; // 短寿命で残像が自機後方に残らないようにする
-		ParticleManager::GetInstance()->Emit("BulletTrail", trailPos, {0.0f, 0.0f, 0.0f}, trailColor, trailScale, trailLifeTime, 1);
+		ParticleManager::GetInstance()->Emit("BulletTrail", trailPos, {0.0f, 0.0f, 0.0f}, kHomingTrailColor, kHomingTrailScale, kHomingTrailLifeTime, 1);
 	}
 
 	// 弾頭のコア（ピンクがかった白い高輝度パーティクル）
-	Vector4 coreColor = { 1.0f, 0.85f, 0.95f, 1.0f };
-	Vector3 coreScale = { 0.65f, 0.65f, 0.65f };
-	float coreLifeTime = 0.05f;
-	ParticleManager::GetInstance()->Emit("BulletTrail", endStep, {0.0f, 0.0f, 0.0f}, coreColor, coreScale, coreLifeTime, 1);
+	ParticleManager::GetInstance()->Emit("BulletTrail", endStep, {0.0f, 0.0f, 0.0f}, kHomingCoreColor, kHomingCoreScale, kHomingCoreLifeTime, 1);
 }

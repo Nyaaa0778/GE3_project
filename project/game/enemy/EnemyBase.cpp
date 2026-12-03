@@ -16,6 +16,11 @@
 
 using namespace MathUtility;
 
+namespace {
+	constexpr float kPi = std::numbers::pi_v<float>;
+	constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+}
+
 EnemyBase::EnemyBase() = default;
 EnemyBase::~EnemyBase() = default;
 
@@ -337,8 +342,8 @@ void EnemyBase::UpdateSpawn() {
 
 		// 警告フェーズ中：赤い警告スパークが周囲から集まり始める
 		if (matProgress <= 0.0f && Random::RangeInt(0, 2) == 0) {
-			float theta = Random::RangeFloat(0.0f, 6.2831853f);
-			float phi = Random::RangeFloat(0.0f, 3.1415926f);
+			float theta = Random::RangeFloat(0.0f, kTwoPi);
+			float phi = Random::RangeFloat(0.0f, kPi);
 			float rad = (1.1f + Random::RangeFloat(0.0f, 0.9f)) * warningScale_;
 			Vector3 offset = {
 				rad * std::sin(phi) * std::cos(theta),
@@ -372,8 +377,8 @@ void EnemyBase::UpdateSpawn() {
 
 		// 周囲から中心へ収束するデジタル生成パーティクル
 		for (int i = 0; i < 2; ++i) {
-			float theta = Random::RangeFloat(0.0f, 6.2831853f);
-			float phi = Random::RangeFloat(0.0f, 3.1415926f);
+			float theta = Random::RangeFloat(0.0f, kTwoPi);
+			float phi = Random::RangeFloat(0.0f, kPi);
 			float rad = (1.5f + Random::RangeFloat(0.0f, 1.8f)) * warningScale_;
 			Vector3 offset = {
 				rad * std::sin(phi) * std::cos(theta),
@@ -418,7 +423,7 @@ void EnemyBase::UpdateSpawn() {
 
 		// 実体化完了の小規模バースト粒子（パッと出現完了を明示）
 		for (int i = 0; i < 8; ++i) {
-			float angle = (static_cast<float>(i) / 8.0f) * 6.2831853f;
+			float angle = (static_cast<float>(i) / 8.0f) * kTwoPi;
 			float speed = 2.5f + Random::RangeFloat(0.0f, 2.5f);
 			float pitch = Random::RangeFloat(-0.7f, 0.7f);
 			Vector3 vel = {

@@ -15,6 +15,63 @@
 
 using namespace MathUtility;
 
+namespace {
+	constexpr float kFixedDeltaTime = 1.0f / 60.0f;
+
+	// メッシュ生成定数
+	constexpr float kBracketSize = 1.0f;
+	constexpr float kBracketCornerLen = 0.22f;
+	constexpr float kHexagonRadius = 0.85f;
+	constexpr int kHexagonSegments = 6;
+	constexpr float kSegmentArcRadius = 0.68f;
+	constexpr int kSegmentArcCount = 3;
+	constexpr float kSegmentArcRatio = 0.72f;
+	constexpr float kCenterCrossGap = 0.16f;
+	constexpr float kCenterCrossLength = 0.35f;
+	constexpr float kPulseRingRadius = 1.0f;
+	constexpr int kPulseRingSegments = 32;
+
+	// 距離スケール・フラッシュ定数
+	constexpr float kMinDepth = 1.0f;
+	constexpr float kBaseDepth = 10.0f;
+	constexpr float kDepthScaleSlope = 0.016f;
+	constexpr float kMinDistScale = 0.65f;
+	constexpr float kMaxDistScale = 1.8f;
+	constexpr float kFlashDuration = 0.05f;
+	constexpr float kFlashBoostMultiplier = 1.5f;
+
+	// 外枠ブラケットアニメーション定数
+	constexpr float kBracketConvergeDuration = 0.14f;
+	constexpr float kBackEaseOvershoot = 1.70158f;
+	constexpr float kBracketStartScale = 2.5f;
+	constexpr float kBracketPulseAmp = 0.025f;
+	constexpr float kBracketPulseFreq = 6.0f;
+	constexpr float kJitterDuration = 0.08f;
+	constexpr float kJitterAmplitude = 0.08f;
+
+	// 各パーツ回転速度・スキャン定数
+	constexpr float kHexRotSpeed = 1.0f;
+	constexpr float kHexScanDuration = 0.12f;
+	constexpr float kArcRotSpeed = 2.2f;
+	constexpr float kCrossRotSpeed = 2.8f;
+
+	// 展開パルスリング定数
+	constexpr float kPulseWaveDuration = 0.18f;
+	constexpr float kPulseWave1MinScale = 0.3f;
+	constexpr float kPulseWave1MaxScale = 2.4f;
+	constexpr float kPulseWave1StartAlpha = 0.9f;
+	constexpr float kPulseWave2Delay = 0.04f;
+	constexpr float kPulseWave2MinScale = 0.2f;
+	constexpr float kPulseWave2MaxScale = 1.9f;
+	constexpr float kPulseWave2StartAlpha = 0.8f;
+
+	// レーザー誘導線定数
+	constexpr float kLaserExtendDuration = 0.06f;
+	constexpr float kLaserPulseBase = 0.5f;
+	constexpr float kLaserPulseAmp = 0.35f;
+	constexpr float kLaserPulseFreq = 30.0f;
+}
+
 LockOn::LockOn() = default;
 LockOn::~LockOn() = default;
 
@@ -211,26 +268,26 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 
 			// 1. 外枠スリムブラケット
 			setupWireframe(newInfo.outerBracket);
-			CreateSlimBracketMesh(newInfo.outerBracket.get(), 1.0f, 0.22f);
+			CreateSlimBracketMesh(newInfo.outerBracket.get(), kBracketSize, kBracketCornerLen);
 
 			// 2. 中間ヘキサゴン（逆回転する六角形）
 			setupWireframe(newInfo.middleHexagon);
-			newInfo.middleHexagon->CreateRing(0.85f, 6, 0);
+			newInfo.middleHexagon->CreateRing(kHexagonRadius, kHexagonSegments, 0);
 
 			// 3. 内側セグメントアーク（3分割された洗練円弧）
 			setupWireframe(newInfo.segmentArc);
-			CreateSegmentArcMesh(newInfo.segmentArc.get(), 0.68f, 3, 0.72f);
+			CreateSegmentArcMesh(newInfo.segmentArc.get(), kSegmentArcRadius, kSegmentArcCount, kSegmentArcRatio);
 
 			// 4. 中心オープン型精密クロスヘア
 			setupWireframe(newInfo.centerCross);
-			CreateCenterCrossMesh(newInfo.centerCross.get(), 0.16f, 0.35f);
+			CreateCenterCrossMesh(newInfo.centerCross.get(), kCenterCrossGap, kCenterCrossLength);
 
 			// 5. 第1＆第2 展開パルスリング（ダブル衝撃波）
 			setupWireframe(newInfo.shockwaveRing1);
-			newInfo.shockwaveRing1->CreateRing(1.0f, 32, 0);
+			newInfo.shockwaveRing1->CreateRing(kPulseRingRadius, kPulseRingSegments, 0);
 
 			setupWireframe(newInfo.shockwaveRing2);
-			newInfo.shockwaveRing2->CreateRing(1.0f, 32, 0);
+			newInfo.shockwaveRing2->CreateRing(kPulseRingRadius, kPulseRingSegments, 0);
 
 			// 6. 自機〜敵を繋ぐサイバーレーザー線
 			setupWireframe(newInfo.dataLinkLine);
@@ -253,42 +310,41 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 
 	// 各ターゲットに対してワイヤーフレームオブジェクトの位置とアニメーションを更新
 	for (auto& info : targetInfos_) {
-		info.lockOnTime += 1.0f / 60.0f;
+		info.lockOnTime += kFixedDeltaTime;
 
 		// ロックオン対象のワールド座標を取得する
 		Vector3 targetWorldPos = info.enemy->GetWorldPosition();
 
 		// カメラ空間でのZ距離を計算し、引き締まったサイズ感をキープ
 		Vector3 viewPos = TransformCoord(targetWorldPos, camera->matView);
-		float depth = (std::max)(viewPos.z, 1.0f);
-		float distScale = 1.0f + (depth - 10.0f) * 0.016f;
-		distScale = std::clamp(distScale, 0.65f, 1.8f);
+		float depth = (std::max)(viewPos.z, kMinDepth);
+		float distScale = 1.0f + (depth - kBaseDepth) * kDepthScaleSlope;
+		distScale = std::clamp(distScale, kMinDistScale, kMaxDistScale);
 		float baseWireSize = GlobalVariables::GetInstance()->GetFloatValue("LockOn", "BaseWireframeSize", kBaseWireframeSize);
 		float baseSize = baseWireSize * distScale;
 
-		// 成立時の高輝度フラッシュ係数 (0.04秒間ピカッと発光)
-		float flashBoost = (info.lockOnTime < 0.05f) ? 1.5f : 1.0f;
+		// 成立時の高輝度フラッシュ係数
+		float flashBoost = (info.lockOnTime < kFlashDuration) ? kFlashBoostMultiplier : 1.0f;
 
 		// --- 1. 外枠スリムブラケット (オーバーシュート付きガシャン収束) ---
 		if (info.outerBracket) {
-			float t = (std::min)(info.lockOnTime / 0.14f, 1.0f);
+			float t = (std::min)(info.lockOnTime / kBracketConvergeDuration, 1.0f);
 			// BackEaseOut 的なオーバーシュート（一瞬縮みすぎてから定位置へ戻るメカニカル感）
-			float c1 = 1.70158f;
-			float c3 = c1 + 1.0f;
+			float c3 = kBackEaseOvershoot + 1.0f;
 			float p = t - 1.0f;
-			float easeT = 1.0f + c3 * std::pow(p, 3.0f) + c1 * std::pow(p, 2.0f);
-			float scaleFactor = lerp(2.5f, 1.0f, easeT);
+			float easeT = 1.0f + c3 * std::pow(p, 3.0f) + kBackEaseOvershoot * std::pow(p, 2.0f);
+			float scaleFactor = lerp(kBracketStartScale, 1.0f, easeT);
 
 			// 収束後の微細な呼吸パルス
 			if (t >= 1.0f) {
-				scaleFactor += 0.025f * std::sin((info.lockOnTime - 0.14f) * 6.0f);
+				scaleFactor += kBracketPulseAmp * std::sin((info.lockOnTime - kBracketConvergeDuration) * kBracketPulseFreq);
 			}
 
 			// ロックオン成立直後の電脳ジッター
 			Vector3 jitter = {0.0f, 0.0f, 0.0f};
-			if (info.lockOnTime < 0.08f) {
-				float rx = ((rand() % 100) / 100.0f - 0.5f) * 0.08f * baseSize;
-				float ry = ((rand() % 100) / 100.0f - 0.5f) * 0.08f * baseSize;
+			if (info.lockOnTime < kJitterDuration) {
+				float rx = ((rand() % 100) / 100.0f - 0.5f) * kJitterAmplitude * baseSize;
+				float ry = ((rand() % 100) / 100.0f - 0.5f) * kJitterAmplitude * baseSize;
 				jitter = {rx, ry, 0.0f};
 			}
 
@@ -307,16 +363,15 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 		if (info.middleHexagon) {
 			// 反時計回りにゆったり回転
 			Vector3 hexRot = camRot;
-			hexRot.z -= info.lockOnTime * 1.0f;
+			hexRot.z -= info.lockOnTime * kHexRotSpeed;
 
 			// 登場時に1周スキャン形成
-			float scanRatio = (std::min)(info.lockOnTime / 0.12f, 1.0f);
+			float scanRatio = (std::min)(info.lockOnTime / kHexScanDuration, 1.0f);
 			info.middleHexagon->SetDrawRatio(scanRatio);
 
 			info.middleHexagon->SetPosition(targetWorldPos);
 			info.middleHexagon->SetRotation(hexRot);
-			float s = baseSize * 1.0f;
-			info.middleHexagon->SetScale({s, s, s});
+			info.middleHexagon->SetScale({baseSize, baseSize, baseSize});
 			// スタイリッシュなネオンゴールド/アンバー
 			Vector4 hexColor = {1.0f * flashBoost, 0.75f * flashBoost, 0.2f * flashBoost, 0.75f};
 			info.middleHexagon->SetColor(hexColor);
@@ -326,12 +381,11 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 		// --- 3. 内側セグメントアーク（3分割円弧・時計回り高速回転） ---
 		if (info.segmentArc) {
 			Vector3 ringRot = camRot;
-			ringRot.z += info.lockOnTime * 2.2f;
+			ringRot.z += info.lockOnTime * kArcRotSpeed;
 
 			info.segmentArc->SetPosition(targetWorldPos);
 			info.segmentArc->SetRotation(ringRot);
-			float s = baseSize * 1.0f;
-			info.segmentArc->SetScale({s, s, s});
+			info.segmentArc->SetScale({baseSize, baseSize, baseSize});
 			// 透き通るターコイズミント
 			Vector4 arcColor = {0.2f * flashBoost, 1.0f * flashBoost, 0.70f * flashBoost, 0.85f};
 			info.segmentArc->SetColor(arcColor);
@@ -341,12 +395,11 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 		// --- 4. 中心オープン型精密クロスヘア（反時計回り回転） ---
 		if (info.centerCross) {
 			Vector3 crossRot = camRot;
-			crossRot.z -= info.lockOnTime * 2.8f;
+			crossRot.z -= info.lockOnTime * kCrossRotSpeed;
 
 			info.centerCross->SetPosition(targetWorldPos);
 			info.centerCross->SetRotation(crossRot);
-			float s = baseSize * 1.0f;
-			info.centerCross->SetScale({s, s, s});
+			info.centerCross->SetScale({baseSize, baseSize, baseSize});
 			// 鮮やかなネオンマゼンタレッド
 			Vector4 crossColor = {1.0f * flashBoost, 0.25f * flashBoost, 0.45f * flashBoost, 0.95f};
 			info.centerCross->SetColor(crossColor);
@@ -354,17 +407,17 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 		}
 
 		// --- 5. ダブル展開パルスリング ---
-		info.shockwaveTime += 1.0f / 60.0f;
+		info.shockwaveTime += kFixedDeltaTime;
 
 		// 第1波（瞬発的な大波）
 		if (info.shockwaveRing1) {
-			float et1 = info.shockwaveTime / 0.18f;
+			float et1 = info.shockwaveTime / kPulseWaveDuration;
 			if (et1 >= 1.0f) {
 				info.shockwaveRing1.reset();
 			} else {
 				float easeEt1 = 1.0f - std::pow(1.0f - et1, 2.0f);
-				float ringScale = lerp(0.3f, 2.4f, easeEt1) * baseSize;
-				float alpha = lerp(0.9f, 0.0f, et1);
+				float ringScale = lerp(kPulseWave1MinScale, kPulseWave1MaxScale, easeEt1) * baseSize;
+				float alpha = lerp(kPulseWave1StartAlpha, 0.0f, et1);
 
 				info.shockwaveRing1->SetPosition(targetWorldPos);
 				info.shockwaveRing1->SetRotation(camRot);
@@ -374,9 +427,9 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 			}
 		}
 
-		// 第2波（追撃の繊細な波：0.04秒遅れでスタート）
+		// 第2波（追撃の繊細な波）
 		if (info.shockwaveRing2) {
-			float et2 = (info.shockwaveTime - 0.04f) / 0.18f;
+			float et2 = (info.shockwaveTime - kPulseWave2Delay) / kPulseWaveDuration;
 			if (et2 < 0.0f) {
 				// まだ待機中（非表示）
 				info.shockwaveRing2->SetScale({0.0f, 0.0f, 0.0f});
@@ -385,8 +438,8 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 				info.shockwaveRing2.reset();
 			} else {
 				float easeEt2 = 1.0f - std::pow(1.0f - et2, 2.0f);
-				float ringScale = lerp(0.2f, 1.9f, easeEt2) * baseSize;
-				float alpha = lerp(0.8f, 0.0f, et2);
+				float ringScale = lerp(kPulseWave2MinScale, kPulseWave2MaxScale, easeEt2) * baseSize;
+				float alpha = lerp(kPulseWave2StartAlpha, 0.0f, et2);
 
 				info.shockwaveRing2->SetPosition(targetWorldPos);
 				info.shockwaveRing2->SetRotation(camRot);
@@ -398,8 +451,8 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 
 		// --- 6. 自機〜敵を繋ぐサイバーレーザー誘導線 ---
 		if (info.dataLinkLine) {
-			// ロックオン開始時に自機から敵へ超高速でビビッと伸びる (0.06秒で到達)
-			float beamT = (std::min)(info.lockOnTime / 0.06f, 1.0f);
+			// ロックオン開始時に自機から敵へ超高速で伸びる
+			float beamT = (std::min)(info.lockOnTime / kLaserExtendDuration, 1.0f);
 			Vector3 laserEnd = playerPositionWorld + (targetWorldPos - playerPositionWorld) * beamT;
 
 			// 頂点更新
@@ -410,8 +463,8 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 			info.dataLinkLine->SetRotation({0.0f, 0.0f, 0.0f});
 			info.dataLinkLine->SetScale({1.0f, 1.0f, 1.0f});
 
-			// 明滅パルス（サイン波でビビビッと光る）
-			float pulse = 0.5f + 0.35f * std::sin(info.lockOnTime * 30.0f);
+			// 明滅パルス
+			float pulse = kLaserPulseBase + kLaserPulseAmp * std::sin(info.lockOnTime * kLaserPulseFreq);
 			info.dataLinkLine->SetColor({0.15f, 0.85f, 1.0f, pulse});
 			info.dataLinkLine->Update();
 		}
