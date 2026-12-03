@@ -114,8 +114,8 @@ public:
 	/// <param name="name">作成するパーティクルグループ名</param>
 	/// <param
 	/// name="textureFilePath">グループで使用するテクスチャのファイルパス</param>
-	void CreateParticleGroup(const std::string groupName,
-		const std::string textureFilePath, ParticleShape shape = ParticleShape::kPlane,
+	void CreateParticleGroup(const std::string& groupName,
+		const std::string& textureFilePath, ParticleShape shape = ParticleShape::kPlane,
 		ShaderType shaderType = ShaderType::kDefault);
 
 	/// <summary>
@@ -124,7 +124,7 @@ public:
 	/// <param name="groupName">発生させたいパーティクルグループ名</param>
 	/// <param name="emitPosition">パーティクルの発生位置</param>
 	/// <param name="count">発生させるパーティクル数</param>
-	void Emit(const std::string groupName, const Vector3& emitPosition,
+	void Emit(const std::string& groupName, const Vector3& emitPosition,
 		uint32_t count);
 
 	/// <summary>

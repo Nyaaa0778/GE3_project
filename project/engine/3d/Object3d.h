@@ -94,7 +94,7 @@ public:
 		}
 	}
 	// 回転
-	void SetRotation(Vector3 rotation) {
+	void SetRotation(const Vector3& rotation) {
 		if (externalWorldTransform_) {
 			externalWorldTransform_->rotation = rotation;
 		} else {

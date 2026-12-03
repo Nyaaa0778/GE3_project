@@ -17,7 +17,7 @@ using namespace MathUtility;
 /// 初期化
 /// </summary>
 /// <param name="filePath">使いたいテクスチャのファイルパス</param>
-void Sprite::Initialize(std::string filePath, const Vector2& position, const Vector2& anchorPoint) {
+void Sprite::Initialize(const std::string& filePath, const Vector2& position, const Vector2& anchorPoint) {
 	// 引数で受け取ってメンバ変数に記録する
 	filePath_ = filePath;
 	position_ = position;

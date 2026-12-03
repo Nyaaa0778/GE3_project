@@ -397,8 +397,8 @@ void ParticleManager::CreateGraphicsPipeline()
 	/// <param name="name">作成するパーティクルグループ名</param>
 	/// <param
 	/// name="textureFilePath">グループで使用するテクスチャのファイルパス</param>
-void ParticleManager::CreateParticleGroup(const std::string groupName,
-	const std::string textureFilePath, ParticleShape shape, ShaderType shaderType)
+void ParticleManager::CreateParticleGroup(const std::string& groupName,
+	const std::string& textureFilePath, ParticleShape shape, ShaderType shaderType)
 {
 	// 登録済みの名前かチェック
 	const bool alreadyExists =
@@ -475,7 +475,7 @@ void ParticleManager::CreateParticleGroup(const std::string groupName,
 /// <param name="groupName">発生させたいパーティクルグループ名</param>
 /// <param name="emitPosition">パーティクルの発生位置</param>
 /// <param name="count">発生させるパーティクル数</param>
-void ParticleManager::Emit(const std::string groupName,
+void ParticleManager::Emit(const std::string& groupName,
 	const Vector3& emitPosition, uint32_t count)
 {
 	// 登録済みのグループかチェックして assert
