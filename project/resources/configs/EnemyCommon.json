@@ -1,0 +1,8 @@
+{
+    "EnemyCommon": {
+        "BaseScore": 100,
+        "DeathDuration": 0.35,
+        "SpawnMaterializeDuration": 0.5,
+        "SpawnWarningDuration": 0.55
+    }
+}

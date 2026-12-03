@@ -6,6 +6,7 @@
 #include "Random.h"
 #include "ParticleManager.h"
 #include "MathUtility.h"
+#include "GlobalVariables.h"
 #include <cassert>
 #include <array>
 #include <vector>
@@ -21,6 +22,14 @@ EnemyBase::~EnemyBase() = default;
 void EnemyBase::Initialize(Object3d* model, Camera* camera, const Vector3& pos) {
 	model_ = model;
 	camera_ = camera;
+
+	// 敵共通パラメータを登録
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	gv->CreateGroup("EnemyCommon");
+	gv->AddItem("EnemyCommon", "SpawnWarningDuration", kSpawnWarningDuration);
+	gv->AddItem("EnemyCommon", "SpawnMaterializeDuration", kSpawnMaterializeDuration);
+	gv->AddItem("EnemyCommon", "DeathDuration", kDeathDuration);
+	gv->AddItem("EnemyCommon", "BaseScore", 100);
 
 	// トランスフォームの初期化
 	worldTransform_.Initialize();
@@ -199,11 +208,17 @@ float EnemyBase::GetMaterializeProgress() const {
 	if (state_ == EnemyState::kDead) {
 		return 0.0f;
 	}
+	float warningDur = (std::max)(0.05f, GlobalVariables::GetInstance()->GetFloatValue("EnemyCommon", "SpawnWarningDuration", kSpawnWarningDuration));
+	float matDur = (std::max)(0.05f, GlobalVariables::GetInstance()->GetFloatValue("EnemyCommon", "SpawnMaterializeDuration", kSpawnMaterializeDuration));
 	float activeTime = spawnTimer_ - spawnDelay_;
-	if (activeTime <= kSpawnWarningDuration) {
+	if (activeTime <= warningDur) {
 		return 0.0f;
 	}
-	return (std::clamp)((activeTime - kSpawnWarningDuration) / kSpawnMaterializeDuration, 0.0f, 1.0f);
+	return (std::clamp)((activeTime - warningDur) / matDur, 0.0f, 1.0f);
+}
+
+int EnemyBase::GetScore() const {
+	return static_cast<int>(GlobalVariables::GetInstance()->GetIntValue("EnemyCommon", "BaseScore", 100));
 }
 
 void EnemyBase::Update() {
@@ -272,7 +287,8 @@ void EnemyBase::UpdateSpawn() {
 	if (matProgress < 0.45f) {
 		isWarningVisible_ = true;
 
-		float warnT = (std::clamp)(activeTime / kSpawnWarningDuration, 0.0f, 1.0f);
+		float warningDur = (std::max)(0.05f, GlobalVariables::GetInstance()->GetFloatValue("EnemyCommon", "SpawnWarningDuration", kSpawnWarningDuration));
+		float warnT = (std::clamp)(activeTime / warningDur, 0.0f, 1.0f);
 		float fadeOutT = (matProgress > 0.0f) ? (matProgress / 0.45f) : 0.0f;
 		float alphaMult = 1.0f - fadeOutT * fadeOutT;
 
@@ -391,7 +407,9 @@ void EnemyBase::UpdateSpawn() {
 	// ----------------------------------------------------
 	// 生成完了 ➔ 通常生存状態 (kAlive) へ移行！
 	// ----------------------------------------------------
-	if (activeTime >= kSpawnWarningDuration + kSpawnMaterializeDuration) {
+	float warningDur = (std::max)(0.05f, GlobalVariables::GetInstance()->GetFloatValue("EnemyCommon", "SpawnWarningDuration", kSpawnWarningDuration));
+	float matDur = (std::max)(0.05f, GlobalVariables::GetInstance()->GetFloatValue("EnemyCommon", "SpawnMaterializeDuration", kSpawnMaterializeDuration));
+	if (activeTime >= warningDur + matDur) {
 		worldTransform_.scale = baseScale_;
 		worldTransform_.UpdateMatrix();
 		isWarningVisible_ = false;
@@ -481,7 +499,8 @@ void EnemyBase::UpdateDeath() {
 	deathTimer_ += dt;
 	glitchFrameCount_++;
 
-	float progress = deathTimer_ / kDeathDuration;
+	float deathDur = (std::max)(0.05f, GlobalVariables::GetInstance()->GetFloatValue("EnemyCommon", "DeathDuration", kDeathDuration));
+	float progress = deathTimer_ / deathDur;
 	if (progress >= 1.0f) {
 		state_ = EnemyState::kDead;
 		return;

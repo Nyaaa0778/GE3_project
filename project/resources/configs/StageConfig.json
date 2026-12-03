@@ -1,0 +1,26 @@
+{
+    "StageConfig": {
+        "CameraFarClip": 600.0,
+        "CityBuildingInterval": 8.0,
+        "CityExtraEndMargin": 150.0,
+        "CityFogFar": 300.0,
+        "CityFogNear": 80.0,
+        "CityRoadHalfWidth": 20.0,
+        "DirLightColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "DirLightDirection": [
+            0.0,
+            -1.0,
+            0.5
+        ],
+        "DirLightIntensity": 1.0,
+        "GoalAppearDistance": 95.0,
+        "LevelName": "stage1",
+        "PlayerOffsetZ": 20.0,
+        "RailSpeed": 0.32
+    }
+}

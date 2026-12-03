@@ -75,15 +75,21 @@ void Player::Initialize(const Vector3& InitialPos, Object3d* model, Camera* came
 	reticle_->Update(worldTransform_);
 	isReticleVisible_ = false;
 
+	// 調整パラメータの登録と適用
+	RegisterGlobalVariables();
+	ApplyGlobalVariables();
+
 	// コライダーの初期設定
 	SetShape(ColliderShape::kSphere);
-	SetSphere({ 0.5f });
+	SetSphere({ collisionRadius_ });
 
 	// 前フレームのワールド座標の初期化
 	prevWorldPos_ = worldTransform_.GetWorldPosition();
 
 	// HPの初期化
-	hp_ = 100.0f;
+	hp_ = initialHp_;
+	homingAmmo_ = maxHomingAmmo_;
+	homingRechargeTimer_ = 0.0f;
 
 	// 生存フラグとディゾルブ設定の初期化
 	isAlive_ = true;
@@ -108,6 +114,9 @@ void Player::Initialize(const Vector3& InitialPos, Object3d* model, Camera* came
 }
 
 void Player::Update(const std::list<EnemyBase*>& enemies) {
+	// 毎フレーム調整パラメータを同期（ImGui編集をリアルタイム反映）
+	ApplyGlobalVariables();
+
 	// ------------------------------------
 	// 本体
 	// ------------------------------------
@@ -118,7 +127,8 @@ void Player::Update(const std::list<EnemyBase*>& enemies) {
 
 		// ディゾルブを進行させる
 		if (useDissolve_) {
-			dissolveThreshold_ += (1.0f / kDissolveDuration) * TimeManager::GetInstance()->GetDeltaTime();
+			float safeDuration = (std::max)(0.05f, dissolveDuration_);
+			dissolveThreshold_ += (1.0f / safeDuration) * TimeManager::GetInstance()->GetDeltaTime();
 			if (dissolveThreshold_ > 1.0f) {
 				dissolveThreshold_ = 1.0f;
 			}
@@ -275,15 +285,17 @@ void Player::UpdateBullet(const std::list<EnemyBase*>& enemies) {
 	}
 
 	// ホーミング弾のリチャージタイマー更新（時間経過で1発ずつ復活）
-	if (homingAmmo_ < kMaxHomingAmmo) {
+	if (homingAmmo_ < maxHomingAmmo_) {
 		homingRechargeTimer_ += TimeManager::GetInstance()->GetDeltaTime();
-		if (homingRechargeTimer_ >= kHomingRechargeTime) {
+		if (homingRechargeTimer_ >= homingRechargeTime_) {
 			homingAmmo_++;
-			homingRechargeTimer_ -= kHomingRechargeTime;
-			if (homingAmmo_ >= kMaxHomingAmmo) {
+			homingRechargeTimer_ -= homingRechargeTime_;
+			if (homingAmmo_ >= maxHomingAmmo_) {
 				homingRechargeTimer_ = 0.0f;
 			}
 		}
+	} else if (homingAmmo_ > maxHomingAmmo_) {
+		homingAmmo_ = maxHomingAmmo_;
 	}
 
 	// 弾の更新
@@ -372,7 +384,7 @@ void Player::Attack() {
 						// 自機の1フレームあたりの移動ベクトル（慣性）を計算
 						Vector3 playerFrameVelocity = worldTransform_.GetWorldPosition() - prevWorldPos_;
 						// 弾の速度（自機の速度＋射撃方向の弾速）
-						Vector3 targetBulletVelocity = playerFrameVelocity + targetShootDir * kBulletSpeed;
+						Vector3 targetBulletVelocity = playerFrameVelocity + targetShootDir * bulletSpeed_;
 
 						// ホーミング弾をプールから取得・初期化
 						HomingPlayerBullet* homingBullet = homingBulletPool_.Acquire();
@@ -406,7 +418,7 @@ void Player::Attack() {
 				// 自機の1フレームあたりの移動ベクトル（慣性）を計算
 				Vector3 playerFrameVelocity = worldTransform_.GetWorldPosition() - prevWorldPos_;
 				// 弾の速度（自機の速度＋射撃方向の弾速）
-				bulletVelocity_ = playerFrameVelocity + shootDir * kBulletSpeed;
+				bulletVelocity_ = playerFrameVelocity + shootDir * bulletSpeed_;
 
 				// 通常の弾をプールから取得・初期化
 				newBullet = normalBulletPool_.Acquire();
@@ -425,7 +437,7 @@ void Player::Attack() {
 				bullets_.push_back(newBullet);
 
 				// クールダウンを設定
-				cooldownTimer_ = kCooldownDuration;
+				cooldownTimer_ = cooldownDuration_;
 			}
 		}
 	}
@@ -437,7 +449,7 @@ void Player::OnCollision() {
 	}
 
 	// 被弾時にHPを減らす
-	hp_ -= 100.0f;
+	hp_ -= damagePerHit_;
 	if (hp_ <= 0.0f) {
 		hp_ = 0.0f;
 		isAlive_ = false;
@@ -1106,6 +1118,45 @@ void Player::UpdateSpaceDust(float deltaTime) {
 		}
 	}
 }
+
+void Player::RegisterGlobalVariables() {
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	const char* group = "Player";
+	gv->CreateGroup(group);
+	gv->AddItem(group, "InitialHP", 100.0f);
+	gv->AddItem(group, "DamagePerHit", 100.0f);
+	gv->AddItem(group, "MoveSpeed", 0.2f);
+	gv->AddItem(group, "MoveLimitX", 7.0f);
+	gv->AddItem(group, "MoveLimitY", 3.5f);
+	gv->AddItem(group, "CollisionRadius", 0.5f);
+	gv->AddItem(group, "BulletSpeed", 7.0f);
+	gv->AddItem(group, "CooldownDuration", 0.1f);
+	gv->AddItem(group, "MaxHomingAmmo", 5);
+	gv->AddItem(group, "HomingRechargeTime", 2.0f);
+	gv->AddItem(group, "HomingCollisionRadius", 0.8f);
+	gv->AddItem(group, "HomingReflectDuration", 0.45f);
+	gv->AddItem(group, "DissolveDuration", 1.5f);
+}
+
+void Player::ApplyGlobalVariables() {
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	const char* group = "Player";
+	initialHp_ = gv->GetFloatValue(group, "InitialHP", 100.0f);
+	damagePerHit_ = gv->GetFloatValue(group, "DamagePerHit", 100.0f);
+	collisionRadius_ = gv->GetFloatValue(group, "CollisionRadius", 0.5f);
+	SetSphere({ collisionRadius_ });
+	bulletSpeed_ = gv->GetFloatValue(group, "BulletSpeed", 7.0f);
+	cooldownDuration_ = gv->GetFloatValue(group, "CooldownDuration", 0.1f);
+	maxHomingAmmo_ = (std::max)(1, static_cast<int>(gv->GetIntValue(group, "MaxHomingAmmo", 5)));
+	homingRechargeTime_ = (std::max)(0.05f, gv->GetFloatValue(group, "HomingRechargeTime", 2.0f));
+	dissolveDuration_ = (std::max)(0.05f, gv->GetFloatValue(group, "DissolveDuration", 1.5f));
+}
+
+void Player::SetHomingRechargeTime(float time) {
+	homingRechargeTime_ = (std::max)(0.05f, time);
+	GlobalVariables::GetInstance()->SetValue("Player", "HomingRechargeTime", homingRechargeTime_);
+}
+
 
 
 

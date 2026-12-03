@@ -42,7 +42,7 @@ public:
 	/// <summary>
 	/// スコア値取得
 	/// </summary>
-	int GetScore() const override { return 250; }
+	int GetScore() const override;
 
 private:
 	// 各フェーズの更新処理

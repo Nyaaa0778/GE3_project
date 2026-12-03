@@ -226,6 +226,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </ClCompile>
     <ClCompile Include="engine\core\platform\WinApp.cpp" />
     <ClCompile Include="engine\core\utility\StringUtility.cpp" />
+    <ClCompile Include="engine\core\utility\GlobalVariables.cpp" />
     <ClCompile Include="engine\2d\SpriteRenderer.cpp" />
     <ClCompile Include="engine\2d\Sprite.cpp" />
     <ClCompile Include="engine\graphics\TextureManager.cpp" />
@@ -482,6 +483,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="engine\core\platform\WinApp.h" />
     <ClInclude Include="engine\core\debug\Logger.h" />
     <ClInclude Include="engine\core\utility\StringUtility.h" />
+    <ClInclude Include="engine\core\utility\GlobalVariables.h" />
     <ClInclude Include="engine\core\timing\TimeManager.h" />
     <ClInclude Include="engine\2d\SpriteRenderer.h" />
     <ClInclude Include="engine\2d\Sprite.h" />

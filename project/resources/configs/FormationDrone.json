@@ -1,0 +1,15 @@
+{
+    "FormationDrone": {
+        "CollisionSize": [
+            0.8,
+            0.8,
+            0.8
+        ],
+        "DefaultCount": 4,
+        "LifeTime": 12.0,
+        "Score": 150,
+        "Speed": 1.0,
+        "WaveAmplitude": 4.0,
+        "WaveFrequency": 2.5
+    }
+}

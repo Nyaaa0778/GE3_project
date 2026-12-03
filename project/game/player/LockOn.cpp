@@ -19,6 +19,11 @@ LockOn::LockOn() = default;
 LockOn::~LockOn() = default;
 
 void LockOn::Initialize() {
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	gv->CreateGroup("LockOn");
+	gv->AddItem("LockOn", "DistancePx", kDistanceLockOn);
+	gv->AddItem("LockOn", "BaseWireframeSize", kBaseWireframeSize);
+	gv->AddItem("LockOn", "MaxTargets", static_cast<int32_t>(kMaxLockOnTargets));
 }
 
 // 1. スリムで繊細な外枠ブラケット [ ]
@@ -166,7 +171,8 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 		}
 
 		// 残弾数、または最大ロックオン数に達している場合はスキップ
-		size_t maxLockOn = (std::min)(kMaxLockOnTargets, static_cast<size_t>(player->GetHomingAmmo()));
+		size_t maxTargetsCfg = static_cast<size_t>((std::max)(1, static_cast<int>(GlobalVariables::GetInstance()->GetIntValue("LockOn", "MaxTargets", static_cast<int32_t>(kMaxLockOnTargets)))));
+		size_t maxLockOn = (std::min)(maxTargetsCfg, static_cast<size_t>(player->GetHomingAmmo()));
 		if (targetInfos_.size() >= maxLockOn) {
 			break;
 		}
@@ -190,7 +196,8 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 		Vector2 positionScreenV2(positionScreen.x, positionScreen.y);
 		// レティクルとの距離
 		float distance = Distance(player->GetReticle2DPosition(), positionScreenV2);
-		if (distance <= kDistanceLockOn) {
+		float lockOnDist = GlobalVariables::GetInstance()->GetFloatValue("LockOn", "DistancePx", kDistanceLockOn);
+		if (distance <= lockOnDist) {
 			TargetInfo newInfo;
 			newInfo.enemy = enemy;
 
@@ -256,7 +263,8 @@ void LockOn::Update(Player* player, std::list<EnemyBase*>& enemies, const Camera
 		float depth = (std::max)(viewPos.z, 1.0f);
 		float distScale = 1.0f + (depth - 10.0f) * 0.016f;
 		distScale = std::clamp(distScale, 0.65f, 1.8f);
-		float baseSize = kBaseWireframeSize * distScale;
+		float baseWireSize = GlobalVariables::GetInstance()->GetFloatValue("LockOn", "BaseWireframeSize", kBaseWireframeSize);
+		float baseSize = baseWireSize * distScale;
 
 		// 成立時の高輝度フラッシュ係数 (0.04秒間ピカッと発光)
 		float flashBoost = (info.lockOnTime < 0.05f) ? 1.5f : 1.0f;

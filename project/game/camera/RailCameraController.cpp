@@ -114,7 +114,9 @@ void RailCameraController::Update(bool activeController) {
 	ImGui::SeparatorText("Playback Controls");
 	ImGui::Checkbox("Play Path", &isPlaying_);
 	ImGui::Checkbox("Loop Path", &isLoop_);
-	ImGui::SliderFloat("Speed", &speed_, 0.001f, 0.5f, "%.4f");
+	if (ImGui::SliderFloat("Speed", &speed_, 0.001f, 0.5f, "%.4f")) {
+		GlobalVariables::GetInstance()->SetValue("StageConfig", "RailSpeed", speed_);
+	}
 	
 	float maxT = (std::max)(0.0f, static_cast<float>(controlPoints_.size()) - 1.0f);
 	if (ImGui::SliderFloat("Position Time", &splineTime_, 0.0f, maxT, "%.3f")) {

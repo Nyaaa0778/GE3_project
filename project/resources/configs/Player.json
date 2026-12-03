@@ -1,0 +1,17 @@
+{
+    "Player": {
+        "BulletSpeed": 7.0,
+        "CollisionRadius": 0.5,
+        "CooldownDuration": 0.1,
+        "DamagePerHit": 100.0,
+        "DissolveDuration": 1.5,
+        "HomingCollisionRadius": 0.8,
+        "HomingRechargeTime": 2.0,
+        "HomingReflectDuration": 0.45,
+        "InitialHP": 100.0,
+        "MaxHomingAmmo": 5,
+        "MoveLimitX": 7.0,
+        "MoveLimitY": 3.5,
+        "MoveSpeed": 0.2
+    }
+}

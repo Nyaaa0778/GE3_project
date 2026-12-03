@@ -204,6 +204,10 @@ private:
 	// ステージ開始時のイントロカメラ演出更新
 	void UpdateIntroCamera();
 
+	// 調整パラメータの登録・反映
+	void RegisterGlobalVariables();
+	void ApplyGlobalVariables();
+
 	// ドローン編隊の生成
 	void SpawnDroneFormation(const Vector3& basePos, DroneFlightPattern pattern, int count = 4);
 

@@ -37,9 +37,25 @@ void CounterEnemy::Initialize(Object3d* model, Camera* camera, const Vector3& po
 	reflectFlashTimer_ = 0.0f;
 	shotRequests_.clear();
 
+	// 調整パラメータの登録
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	const char* group = "CounterEnemy";
+	gv->CreateGroup(group);
+	gv->AddItem(group, "Score", 400);
+	gv->AddItem(group, "CounterWaitDuration", kCounterWaitDuration);
+	gv->AddItem(group, "AttackChargeTime", kAttackChargeTime);
+	gv->AddItem(group, "AttackOpenDuration", kAttackOpenDuration);
+	gv->AddItem(group, "ReflectedBulletSpeed", kReflectedBulletSpeed);
+	gv->AddItem(group, "AttackBulletSpeed", kAttackBulletSpeed);
+	gv->AddItem(group, "EngageDistance", kEngageDistance);
+	gv->AddItem(group, "HoverOffsetZ", kHoverOffsetZ);
+	gv->AddItem(group, "MaxEngageTime", kMaxEngageTime);
+	gv->AddItem(group, "ReflectFlashDuration", kReflectFlashDuration);
+	gv->AddItem(group, "CollisionSize", kCollisionSize);
+
 	// コライダー設定
 	SetShape(ColliderShape::kAABB);
-	SetAABB({ kCollisionSize });
+	SetAABB({ gv->GetVector3Value(group, "CollisionSize", kCollisionSize) });
 
 	// 強敵なので警告マーカーを少し大きめに設定
 	SetWarningScale(1.25f);
@@ -233,7 +249,8 @@ void CounterEnemy::UpdateMovement(float dt) {
 
 	if (!isEngaged_ && !isRetreating_) {
 		// プレイヤーが一定距離まで近づいたら交戦ホバリング開始
-		if (distZ <= kEngageDistance && distZ >= -5.0f) {
+		float engageDistance = GlobalVariables::GetInstance()->GetFloatValue("CounterEnemy", "EngageDistance", kEngageDistance);
+		if (distZ <= engageDistance && distZ >= -5.0f) {
 			isEngaged_ = true;
 			engageTimer_ = 0.0f;
 			hoverAnchorOffset_.x = std::clamp(myPos.x - playerPos.x, -8.0f, 8.0f);
@@ -249,7 +266,7 @@ void CounterEnemy::UpdateMovement(float dt) {
 		Vector3 targetPos = {
 			playerPos.x + hoverAnchorOffset_.x * 0.5f + swayX,
 			playerPos.y + hoverAnchorOffset_.y * 0.5f + swayY,
-			playerPos.z + kHoverOffsetZ
+			playerPos.z + GlobalVariables::GetInstance()->GetFloatValue("CounterEnemy", "HoverOffsetZ", kHoverOffsetZ)
 		};
 
 		float followRate = (std::min)(1.0f, dt * 4.5f);
@@ -263,7 +280,8 @@ void CounterEnemy::UpdateMovement(float dt) {
 		}
 
 		// 一定時間経過したら離脱フェーズへ
-		if (engageTimer_ >= kMaxEngageTime) {
+		float maxEngageTime = GlobalVariables::GetInstance()->GetFloatValue("CounterEnemy", "MaxEngageTime", kMaxEngageTime);
+		if (engageTimer_ >= maxEngageTime) {
 			isEngaged_ = false;
 			isRetreating_ = true;
 		}
@@ -303,7 +321,7 @@ void CounterEnemy::UpdateStance(float dt) {
 		}
 
 		// 一定時間カウンター待ちしたら、プレイヤーへ攻撃するため盾を解除する！
-		if (stanceTimer_ >= kCounterWaitDuration) {
+		if (stanceTimer_ >= GlobalVariables::GetInstance()->GetFloatValue("CounterEnemy", "CounterWaitDuration", kCounterWaitDuration)) {
 			stance_ = Stance::kAttackOpen;
 			stanceTimer_ = 0.0f;
 			hasFiredInCurrentOpen_ = false;
@@ -335,10 +353,13 @@ void CounterEnemy::UpdateStance(float dt) {
 			}
 
 			// チャージ完了：プレイヤーへ向けて攻撃弾を発射！
-			if (stanceTimer_ >= kAttackChargeTime) {
+			GlobalVariables* gv = GlobalVariables::GetInstance();
+			float attackChargeTime = gv->GetFloatValue("CounterEnemy", "AttackChargeTime", kAttackChargeTime);
+			if (stanceTimer_ >= attackChargeTime) {
 				hasFiredInCurrentOpen_ = true;
 				Vector3 muzzlePos = worldTransform_.GetWorldPosition() + Vector3{ 0.0f, 0.0f, -1.4f };
-				shotRequests_.push_back({ muzzlePos, kAttackBulletSpeed });
+				float attackBulletSpeed = gv->GetFloatValue("CounterEnemy", "AttackBulletSpeed", kAttackBulletSpeed);
+				shotRequests_.push_back({ muzzlePos, attackBulletSpeed });
 
 				// 発射マズルフラッシュ粒子
 				for (int i = 0; i < 8; ++i) {
@@ -352,7 +373,7 @@ void CounterEnemy::UpdateStance(float dt) {
 		}
 
 		// 攻撃後の隙が終わったら再び盾を展開してカウンター待ちへ戻る！
-		if (stanceTimer_ >= kAttackOpenDuration) {
+		if (stanceTimer_ >= GlobalVariables::GetInstance()->GetFloatValue("CounterEnemy", "AttackOpenDuration", kAttackOpenDuration)) {
 			stance_ = Stance::kCounterStance;
 			stanceTimer_ = 0.0f;
 
@@ -376,7 +397,8 @@ void CounterEnemy::UpdateVisuals(float dt) {
 
 	// 本体外殻＆コアの更新
 	if (bodyShell_) {
-		float shellScale = (reflectFlashTimer_ > 0.0f) ? (1.0f + 0.25f * (reflectFlashTimer_ / kReflectFlashDuration)) : 1.0f;
+		float flashDur = (std::max)(0.01f, GlobalVariables::GetInstance()->GetFloatValue("CounterEnemy", "ReflectFlashDuration", kReflectFlashDuration));
+		float shellScale = (reflectFlashTimer_ > 0.0f) ? (1.0f + 0.25f * (reflectFlashTimer_ / flashDur)) : 1.0f;
 		bodyShell_->SetPosition(myPos);
 		bodyShell_->SetRotation({ totalTime_ * 0.7f, totalTime_ * 1.1f, 0.0f });
 		bodyShell_->SetScale({ shellScale, shellScale, shellScale });
@@ -430,7 +452,8 @@ void CounterEnemy::UpdateVisuals(float dt) {
 	// カウンター発動瞬間：純白＆ゴールドの大フラッシュ＆強力バウンス拡大！
 	float bounceBoost = 0.0f;
 	if (reflectFlashTimer_ > 0.0f) {
-		float flashT = reflectFlashTimer_ / kReflectFlashDuration;
+		float flashDur = (std::max)(0.01f, GlobalVariables::GetInstance()->GetFloatValue("CounterEnemy", "ReflectFlashDuration", kReflectFlashDuration));
+		float flashT = reflectFlashTimer_ / flashDur;
 		bounceBoost = 0.55f * flashT;
 		hexColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 		hexFillColor = { 1.0f, 0.95f, 0.75f, 0.65f * flashT + 0.25f };
@@ -680,7 +703,7 @@ void CounterEnemy::OnCounterTriggered(const Vector3& bulletPos) {
 	}
 
 	// 反射フラッシュ演出を開始（跳ね返し弾自体は接触したプレイヤー弾がそのまま赤く反転して飛ぶ）
-	reflectFlashTimer_ = kReflectFlashDuration;
+	reflectFlashTimer_ = (std::max)(0.01f, GlobalVariables::GetInstance()->GetFloatValue("CounterEnemy", "ReflectFlashDuration", kReflectFlashDuration));
 
 	// 弾を弾き返した瞬間の高輝度スパーク＆グリッチ粒子
 	Vector3 shieldOrigin = worldTransform_.GetWorldPosition() + Vector3{ 0.0f, 0.0f, -1.7f };
@@ -717,4 +740,8 @@ bool CounterEnemy::ConsumeCounterShotRequest(Vector3& outOrigin, float& outSpeed
 	outSpeed = shotRequests_.front().speed;
 	shotRequests_.pop_front();
 	return true;
+}
+
+int CounterEnemy::GetScore() const {
+	return static_cast<int>(GlobalVariables::GetInstance()->GetIntValue("CounterEnemy", "Score", 400));
 }

@@ -19,6 +19,7 @@
 #include "PostProcessRenderer.h"
 #include "WireframeRenderer.h"
 #include "PipelineStateCache.h"
+#include "GlobalVariables.h"
 
 #include <dbghelp.h>
 #include <strsafe.h>
@@ -171,6 +172,9 @@ void GameFramework::Initialize() {
 	// Input の初期化
 	Input::GetInstance()->Initialize(WinApp::GetInstance());
 
+	// 調整パラメータのJSONを一括読み込み
+	GlobalVariables::GetInstance()->LoadFiles();
+
 #ifdef USE_IMGUI
 	// ImGuiManager の初期化
 	ImGuiManager::GetInstance()->Initialize(
@@ -192,6 +196,9 @@ void GameFramework::Update() {
 
 	// 入力の更新
 	Input::GetInstance()->Update();
+
+	// 調整パラメータ（ImGuiエディタ）の更新
+	GlobalVariables::GetInstance()->Update();
 }
 
 /// <summary>

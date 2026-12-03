@@ -1,0 +1,15 @@
+{
+    "RusherEnemy": {
+        "ApproachRange": 40.0,
+        "CollisionSize": [
+            1.0,
+            1.0,
+            1.0
+        ],
+        "MaxRushTime": 1.5,
+        "RushRange": 15.0,
+        "RushSpeed": 0.5,
+        "Score": 250,
+        "Speed": 0.01
+    }
+}

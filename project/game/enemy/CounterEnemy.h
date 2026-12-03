@@ -48,7 +48,7 @@ public:
 	/// <summary>
 	/// スコア値取得（駆け引きが必要な強敵なので高スコア）
 	/// </summary>
-	int GetScore() const override { return 400; }
+	int GetScore() const override;
 
 	/// <summary>
 	/// カウンター構え中か（死亡していない限り kCounterStance 中は常に true）

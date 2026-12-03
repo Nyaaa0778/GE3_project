@@ -3,6 +3,7 @@
 
 #include <MathUtility.h>
 #include <TimeManager.h>
+#include <GlobalVariables.h>
 #include <algorithm>
 #include <cmath>
 
@@ -19,9 +20,21 @@ void FormationDroneEnemy::Initialize(Object3d* model, Camera* camera, const Vect
 	basePos_ = basePos;
 	elapsedTime_ = 0.0f;
 
+	// 調整パラメータの登録
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	const char* group = "FormationDrone";
+	gv->CreateGroup(group);
+	gv->AddItem(group, "Score", 150);
+	gv->AddItem(group, "DefaultCount", 4);
+	gv->AddItem(group, "Speed", 1.0f);
+	gv->AddItem(group, "WaveAmplitude", 4.0f);
+	gv->AddItem(group, "WaveFrequency", 2.5f);
+	gv->AddItem(group, "LifeTime", 12.0f);
+	gv->AddItem(group, "CollisionSize", kCollisionSize);
+
 	// コライダーの初期設定 (AABB, 小型)
 	SetShape(ColliderShape::kAABB);
-	SetAABB({ kCollisionSize });
+	SetAABB({ gv->GetVector3Value(group, "CollisionSize", kCollisionSize) });
 
 	// ドローン用の小型スケール＆警告サイズ・編隊内の時間差出現ディレイ設定
 	worldTransform_.scale = { 0.6f, 0.6f, 0.6f };
@@ -233,4 +246,8 @@ void FormationDroneEnemy::UpdateRotation(const Vector3& velocity) {
 
 		worldTransform_.rotation = { pitch, yaw, roll };
 	}
+}
+
+int FormationDroneEnemy::GetScore() const {
+	return static_cast<int>(GlobalVariables::GetInstance()->GetIntValue("FormationDrone", "Score", 150));
 }

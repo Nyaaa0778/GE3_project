@@ -19,9 +19,21 @@ void RusherEnemy::Initialize(Object3d* model, Camera* camera, const Vector3& pos
 	rushTimer_ = 0.0f;
 	visualTime_ = 0.0f;
 
-	// コライダーの初期設定 (AABB, サイズ 1.5)
+	// 調整パラメータの登録
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	const char* group = "RusherEnemy";
+	gv->CreateGroup(group);
+	gv->AddItem(group, "Score", 250);
+	gv->AddItem(group, "Speed", kSpeed);
+	gv->AddItem(group, "RushSpeed", kRushSpeed);
+	gv->AddItem(group, "ApproachRange", kApproachRange);
+	gv->AddItem(group, "RushRange", kRushRange);
+	gv->AddItem(group, "MaxRushTime", kMaxRushTime);
+	gv->AddItem(group, "CollisionSize", kCollisionSize);
+
+	// コライダーの初期設定 (AABB)
 	SetShape(ColliderShape::kAABB);
-	SetAABB({ kCollisionSize });
+	SetAABB({ gv->GetVector3Value(group, "CollisionSize", kCollisionSize) });
 
 	// 幾何学ワイヤーフレームビジュアル初期化
 	InitializeVisuals();
@@ -247,7 +259,8 @@ void RusherEnemy::UpdateIdle() {
 	float length = Length(toPlayer);
 
 	// 一定の索敵範囲に入ったら接近状態（Approach）へ
-	if (length <= kApproachRange) {
+	float approachRange = GlobalVariables::GetInstance()->GetFloatValue("RusherEnemy", "ApproachRange", kApproachRange);
+	if (length <= approachRange) {
 		phase_ = Phase::kApproach;
 	}
 }
@@ -260,14 +273,19 @@ void RusherEnemy::UpdateApproach() {
 	Vector3 toPlayer = playerPos - myPos;
 	float length = Length(toPlayer);
 
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	float moveSpeed = gv->GetFloatValue("RusherEnemy", "Speed", kSpeed);
+	float rushRange = gv->GetFloatValue("RusherEnemy", "RushRange", kRushRange);
+	float maxRushTime = gv->GetFloatValue("RusherEnemy", "MaxRushTime", kMaxRushTime);
+
 	if (length > 0.0f) {
 		// 正規化した速度でゆっくり接近
-		Vector3 move = Normalize(toPlayer) * kSpeed;
+		Vector3 move = Normalize(toPlayer) * moveSpeed;
 		worldTransform_.translation += move;
 	}
 
 	// 突撃範囲に入ったら突進状態（Rush）へ
-	if (length <= kRushRange) {
+	if (length <= rushRange) {
 		phase_ = Phase::kRush;
 		// 突進する方向をロック
 		if (length > 0.0f) {
@@ -275,13 +293,14 @@ void RusherEnemy::UpdateApproach() {
 		} else {
 			rushDirection_ = { 0.0f, 0.0f, -1.0f }; // デフォルトは手前（Z-）方向
 		}
-		rushTimer_ = kMaxRushTime;
+		rushTimer_ = maxRushTime;
 	}
 }
 
 void RusherEnemy::UpdateRush() {
 	// 突進方向に高速移動
-	worldTransform_.translation += rushDirection_ * kRushSpeed;
+	float rushSpeed = GlobalVariables::GetInstance()->GetFloatValue("RusherEnemy", "RushSpeed", kRushSpeed);
+	worldTransform_.translation += rushDirection_ * rushSpeed;
 
 	// タイマー更新
 	rushTimer_ -= TimeManager::GetInstance()->GetDeltaTime();
@@ -290,6 +309,10 @@ void RusherEnemy::UpdateRush() {
 	if (rushTimer_ <= 0.0f) {
 		phase_ = Phase::kIdle;
 	}
+}
+
+int RusherEnemy::GetScore() const {
+	return static_cast<int>(GlobalVariables::GetInstance()->GetIntValue("RusherEnemy", "Score", 250));
 }
 
 void RusherEnemy::OnCollision() {

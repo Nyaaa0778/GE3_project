@@ -42,6 +42,16 @@ GamePlayScene::GamePlayScene() = default;
 GamePlayScene::~GamePlayScene() = default;
 
 void GamePlayScene::Initialize() {
+	// 調整パラメータの登録と初期適用
+	RegisterGlobalVariables();
+	ApplyGlobalVariables();
+
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	std::string levelName = gv->GetStringValue("StageConfig", "LevelName", "stage1");
+	float cameraFarClip = gv->GetFloatValue("StageConfig", "CameraFarClip", 600.0f);
+	float railSpeed = gv->GetFloatValue("StageConfig", "RailSpeed", 0.32f);
+	float playerOffsetZ = gv->GetFloatValue("StageConfig", "PlayerOffsetZ", kPlayerOffsetZ);
+
 	// カメラのインスタンス生成
 	camera_ = std::make_unique<Camera>();
 
@@ -50,7 +60,7 @@ void GamePlayScene::Initialize() {
 	// ------------------------------------
 
 	LevelLoader loader;
-	std::unique_ptr<LevelData> levelData(loader.Load("stage1"));
+	std::unique_ptr<LevelData> levelData(loader.Load(levelName));
 
 	// レベルオブジェクトの初期化
 	level_ = std::make_unique<Level>();
@@ -61,20 +71,21 @@ void GamePlayScene::Initialize() {
 	// ------------------------------------
 
 	level_->ApplyCameraParameters(camera_.get());
-	camera_->SetFarClip(600.0f); // 奥行きを出すためファークリップを大幅拡張 (100m -> 600m)
+	camera_->SetFarClip(cameraFarClip); // 奥行きを出すためファークリップを大幅拡張 (100m -> 600m)
 	camera_->CalculateMatrix();
 	camera_->CreateConstantBuffer();
 
 	// レールカメラ
 	railCamera_ = std::make_unique<RailCameraController>();
-	railCamera_->Initialize(camera_.get(), levelData->railSpline, "stage1");
+	railCamera_->Initialize(camera_.get(), levelData->railSpline, levelName);
+	railCamera_->SetSpeed(railSpeed);
 
 	// デバッグカメラ
 	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
 	debugCamera_->SetRotate(camera_->GetRotate());
 	debugCamera_->SetTranslate(camera_->GetTranslate());
-	debugCamera_->SetFarClip(600.0f);
+	debugCamera_->SetFarClip(cameraFarClip);
 	debugCamera_->CalculateMatrix();
 	debugCamera_->CreateConstantBuffer();
 
@@ -85,9 +96,9 @@ void GamePlayScene::Initialize() {
 
 	// 平行光源を設定
 	LightManager* lightManager = LightManager::GetInstance();
-	lightManager->SetDirectionalLightColor({1.0f, 1.0f, 1.0f, 1.0f});
-	lightManager->SetDirectionalLightDirection({0.0f, -1.0f, 0.5f});
-	lightManager->SetDirectionalLightIntensity(1.0f);
+	lightManager->SetDirectionalLightColor(gv->GetVector4Value("StageConfig", "DirLightColor", {1.0f, 1.0f, 1.0f, 1.0f}));
+	lightManager->SetDirectionalLightDirection(gv->GetVector3Value("StageConfig", "DirLightDirection", {0.0f, -1.0f, 0.5f}));
+	lightManager->SetDirectionalLightIntensity(gv->GetFloatValue("StageConfig", "DirLightIntensity", 1.0f));
 
 	// ------------------------------------
 	// 自機
@@ -109,7 +120,7 @@ void GamePlayScene::Initialize() {
 	player_->GetWorldTransform()->rotation = spawner->rotation;
 	player_->GetWorldTransform()->scale = spawner->scaling;
 	player_->SetParent(railCamera_->GetWorldTransform());
-	player_->GetWorldTransform()->translation.z = kPlayerOffsetZ;
+	player_->GetWorldTransform()->translation.z = playerOffsetZ;
 
 	// ------------------------------------
 	// ロックオン
@@ -142,11 +153,16 @@ void GamePlayScene::Initialize() {
 	backgroundSprite_->SetColor({0.0f, 0.0f, 0.0f, 1.0f});
 
 	cityBackground_ = std::make_unique<CityBackground>();
+	float roadHalfWidth = gv->GetFloatValue("StageConfig", "CityRoadHalfWidth", 20.0f);
+	float buildingInterval = gv->GetFloatValue("StageConfig", "CityBuildingInterval", 8.0f);
+	float extraEndMargin = gv->GetFloatValue("StageConfig", "CityExtraEndMargin", 150.0f);
+	float fogNear = gv->GetFloatValue("StageConfig", "CityFogNear", 80.0f);
+	float fogFar = gv->GetFloatValue("StageConfig", "CityFogFar", 300.0f);
 	if (railCamera_ && !railCamera_->GetControlPoints().empty()) {
-		// コース（スプライン軌道）に沿ってゴール地点（＋奥の余白150m）までビル群を生成、中央道路の半幅を20mに広げて左右に寄せる
-		cityBackground_->InitializeAlongPath(camera_.get(), railCamera_->GetControlPoints(), 20.0f, 8.0f, 150.0f, 80.0f, 300.0f);
+		// コース（スプライン軌道）に沿ってゴール地点までビル群を生成
+		cityBackground_->InitializeAlongPath(camera_.get(), railCamera_->GetControlPoints(), roadHalfWidth, buildingInterval, extraEndMargin, fogNear, fogFar);
 	} else {
-		cityBackground_->Initialize(camera_.get(), -20.0f, 320.0f, 65, 20.0f, 200.0f, 80.0f, 300.0f);
+		cityBackground_->Initialize(camera_.get(), -20.0f, 320.0f, 65, roadHalfWidth, 200.0f, fogNear, fogFar);
 	}
 	cityBackground_->SetScrollSpeed(0.0f); // レール移動するため静止配置
 
@@ -160,11 +176,11 @@ void GamePlayScene::Initialize() {
 	// ゴール初期化
 	// ------------------------------------
 	goal_ = std::make_unique<Goal>();
-	Vector3 goalPos = {0.0f, 0.0f, 150.0f + kPlayerOffsetZ};
+	Vector3 goalPos = {0.0f, 0.0f, 150.0f + playerOffsetZ};
 	if (railCamera_)
 	{
-		// カメラ末尾到達時に自機（カメラ前方 kPlayerOffsetZ）がジャスト到達する位置にゴールを配置
-		goalPos = railCamera_->CalculateGoalPosition(kPlayerOffsetZ);
+		// カメラ末尾到達時に自機（カメラ前方 playerOffsetZ）がジャスト到達する位置にゴールを配置
+		goalPos = railCamera_->CalculateGoalPosition(playerOffsetZ);
 		// レールカメラのループをオフにしてゴール地点で停止するようにする
 		railCamera_->SetIsLoop(false);
 	}
@@ -191,23 +207,29 @@ void GamePlayScene::Initialize() {
 	// ------------------------------------
 	// UI
 	// ------------------------------------
+	Vector2 hpBarPos = gv->GetVector2Value("GamePlayUI", "HpBarPos", { 10.0f, 10.0f });
+	float hpBarHeight = gv->GetFloatValue("GamePlayUI", "HpBarHeight", 40.0f);
+	float hpBarWidthPerHp = gv->GetFloatValue("GamePlayUI", "HpBarWidthPerHp", 4.0f);
 
 	uiPlayerHp_ = std::make_unique<Sprite>();
-	uiPlayerHp_->Initialize("white.png", {10.0f, 10.0f}, {0.0f, 0.0f});
-	uiPlayerHp_->SetSize({player_->GetHP() * 4.0f, 40.0f});
+	uiPlayerHp_->Initialize("white.png", hpBarPos, {0.0f, 0.0f});
+	uiPlayerHp_->SetSize({player_->GetHP() * hpBarWidthPerHp, hpBarHeight});
 
 	// ホーミング弾残弾 & リチャージUI
+	Vector2 homingUIPos = gv->GetVector2Value("GamePlayUI", "HomingAmmoUIPos", { 12.0f, 58.0f });
 	homingAmmoUI_ = std::make_unique<HomingAmmoUI>();
-	homingAmmoUI_->Initialize({ 12.0f, 58.0f });
+	homingAmmoUI_->Initialize(homingUIPos);
 
 	// スコアの初期化
 	score_ = 0;
 	prevScore_ = -1;
 	uiScoreDigits_.resize(kMaxScoreDigits);
-	float startX = 1260.0f; // 右端の基準位置
-	float startY = 20.0f;   // 上端の基準位置
-	float digitWidth = 24.0f; // 数字の幅
-	float digitHeight = 48.0f; // 数字の高さ
+	Vector2 scoreStartPos = gv->GetVector2Value("GamePlayUI", "ScoreStartPos", { 1260.0f, 20.0f });
+	Vector2 scoreDigitSize = gv->GetVector2Value("GamePlayUI", "ScoreDigitSize", { 24.0f, 48.0f });
+	float startX = scoreStartPos.x; // 右端の基準位置
+	float startY = scoreStartPos.y; // 上端の基準位置
+	float digitWidth = scoreDigitSize.x; // 数字の幅
+	float digitHeight = scoreDigitSize.y; // 数字の高さ
 	for (int i = 0; i < kMaxScoreDigits; ++i)
 	{
 		uiScoreDigits_[i] = std::make_unique<Sprite>();
@@ -265,6 +287,9 @@ void GamePlayScene::Initialize() {
 }
 
 void GamePlayScene::Update() {
+	// 調整パラメータを毎フレーム同期（ImGui編集をリアルタイム反映）
+	ApplyGlobalVariables();
+
 	// ------------------------------------
 	// デバッグ・ショートカット: Tキーでタイトル画面へ遷移（CRT画面遷移演出）
 	// ------------------------------------
@@ -397,7 +422,8 @@ void GamePlayScene::Update() {
 			Vector3 goalPos = goal_->GetWorldPosition();
 			float distToGoal = Length(goalPos - playerPos);
 
-			if (distToGoal <= kGoalAppearDistance && !goal_->IsAppearingOrAppeared())
+			float goalAppearDist = GlobalVariables::GetInstance()->GetFloatValue("StageConfig", "GoalAppearDistance", kGoalAppearDistance);
+			if (distToGoal <= goalAppearDist && !goal_->IsAppearingOrAppeared())
 			{
 				goal_->TriggerAppear();
 
@@ -489,7 +515,8 @@ void GamePlayScene::Update() {
 								pattern = DroneFlightPattern::kFigureEight;
 							}
 
-							SpawnDroneFormation(it->translation, pattern, 4);
+							int droneCount = (std::max)(1, static_cast<int>(GlobalVariables::GetInstance()->GetIntValue("FormationDrone", "DefaultCount", 4)));
+							SpawnDroneFormation(it->translation, pattern, droneCount);
 						}
 						else if (it->entityType.find("Counter") != std::string::npos)
 						{
@@ -557,7 +584,11 @@ void GamePlayScene::Update() {
 						// 弾かれた瞬間の手応えマイクロシェイク
 						if (shake_)
 						{
-							shake_->Start(0.10f, 0.14f);
+							GlobalVariables* gv = GlobalVariables::GetInstance();
+							shake_->Start(
+								gv->GetFloatValue("SceneSequence", "ReflectShakeDuration", 0.10f),
+								gv->GetFloatValue("SceneSequence", "ReflectShakeMagnitude", 0.14f)
+							);
 						}
 					}
 				}
@@ -596,7 +627,11 @@ void GamePlayScene::Update() {
 						// 撃破時のマイクロシェイク
 						if (shake_)
 						{
-							shake_->Start(0.15f, 0.35f);
+							GlobalVariables* gv = GlobalVariables::GetInstance();
+							shake_->Start(
+								gv->GetFloatValue("SceneSequence", "KillShakeDuration", 0.15f),
+								gv->GetFloatValue("SceneSequence", "KillShakeMagnitude", 0.35f)
+							);
 						}
 					}
 				}
@@ -703,7 +738,8 @@ void GamePlayScene::Update() {
 			// 画面全体を一瞬スローモーションにする
 			timeScale = 0.06f;
 
-			float hitStopProgress = (std::clamp)(clearStepTimer_ / kClearHitStopDuration, 0.0f, 1.0f);
+			float hitStopDur = (std::max)(0.05f, GlobalVariables::GetInstance()->GetFloatValue("SceneSequence", "ClearHitStopDuration", kClearHitStopDuration));
+			float hitStopProgress = (std::clamp)(clearStepTimer_ / hitStopDur, 0.0f, 1.0f);
 
 			// スローモーション中にカメラがわずかにズームインし、自機が光の壁へめり込む緊張感を演出
 			if (camera_)
@@ -730,7 +766,7 @@ void GamePlayScene::Update() {
 			}
 
 			// ヒットストップ終了 ➔ ガラス破砕＆サイバーボクセル飛散へ！
-			if (clearStepTimer_ >= kClearHitStopDuration)
+			if (clearStepTimer_ >= hitStopDur)
 			{
 				clearStep_ = ClearStep::kGateShatter;
 				clearStepTimer_ = 0.0f;
@@ -816,7 +852,8 @@ void GamePlayScene::Update() {
 		else if (clearStep_ == ClearStep::kGateShatter)
 		{
 			timeScale = 1.0f;
-			float shatterT = (std::clamp)(clearStepTimer_ / kClearShatterDuration, 0.0f, 1.0f);
+			float shatterDur = (std::max)(0.05f, GlobalVariables::GetInstance()->GetFloatValue("SceneSequence", "ClearShatterDuration", kClearShatterDuration));
+			float shatterT = (std::clamp)(clearStepTimer_ / shatterDur, 0.0f, 1.0f);
 			float easeOut = 1.0f - (1.0f - shatterT) * (1.0f - shatterT) * (1.0f - shatterT);
 
 			// カメラ＆自機が破砕されたゲートを勢いよく前方へ突き抜ける！
@@ -834,7 +871,7 @@ void GamePlayScene::Update() {
 			}
 
 			// 突破演出が完了したら STAGE CLEAR リザルト画面を開始
-			if (clearStepTimer_ >= kClearShatterDuration)
+			if (clearStepTimer_ >= shatterDur)
 			{
 				clearStep_ = ClearStep::kClearUI;
 				clearStepTimer_ = 0.0f;
@@ -1110,7 +1147,8 @@ void GamePlayScene::Update() {
 				// 自機が完全にディゾルブしきった後の余韻待機タイマー
 				playerDisappearTimer_ += dt;
 
-				if (playerDisappearTimer_ >= kPlayerDisappearPostWait)
+				float postWait = GlobalVariables::GetInstance()->GetFloatValue("SceneSequence", "PlayerDisappearPostWait", kPlayerDisappearPostWait);
+				if (playerDisappearTimer_ >= postWait)
 				{
 					// 自機の消滅演出が完全に終了！
 					// ここで初めてゲームオーバーUI（背景暗転＋GAMEOVER文字＋グリッチ）を開始
@@ -1817,47 +1855,55 @@ void GamePlayScene::UpdateIntroCamera() {
 		}
 
 		// カメラ移動が完了し、かつ自機形成も完了（＋余韻待機時間）したらプレイフェーズへ移行
+		float matPostWait = GlobalVariables::GetInstance()->GetFloatValue("SceneSequence", "PlayerMaterializePostWait", kPlayerMaterializePostWait);
 		if (introCameraTimer_ >= introCameraDuration_ &&
-			playerMaterializeTimer_ >= playerMaterializeDuration_ + kPlayerMaterializePostWait) {
+			playerMaterializeTimer_ >= playerMaterializeDuration_ + matPostWait) {
 			ChangePhase(Phase::kPlay);
 		}
 	}
 }
 
 void GamePlayScene::SpawnDroneFormation(const Vector3& basePos, DroneFlightPattern pattern, int count) {
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	float speedScale = gv->GetFloatValue("FormationDrone", "Speed", 1.0f);
+	float ampScale = gv->GetFloatValue("FormationDrone", "WaveAmplitude", 4.0f) / 4.0f;
+	float freqScale = gv->GetFloatValue("FormationDrone", "WaveFrequency", 2.5f) / 2.5f;
+	float lifeTime = gv->GetFloatValue("FormationDrone", "LifeTime", 12.0f);
+
 	for (int i = 0; i < count; ++i)
 	{
 		FormationDroneEnemy::FormationConfig config;
 		config.pattern = pattern;
 		config.phaseOffset = static_cast<float>(i) * 0.45f;
+		config.lifeTime = lifeTime;
 
 		if (pattern == DroneFlightPattern::kSineWave)
 		{
 			config.localOffset = { (i - (count - 1) * 0.5f) * 2.0f, 0.0f, static_cast<float>(i) * 3.0f };
-			config.speed = 18.0f;
-			config.waveAmplitude = 4.0f;
-			config.waveFrequency = 2.0f;
+			config.speed = 18.0f * speedScale;
+			config.waveAmplitude = 4.0f * ampScale;
+			config.waveFrequency = 2.0f * freqScale;
 		}
 		else if (pattern == DroneFlightPattern::kCircle)
 		{
 			config.localOffset = { 0.0f, 0.0f, static_cast<float>(i) * 2.5f };
-			config.speed = 14.0f;
-			config.waveAmplitude = 5.0f;
-			config.waveFrequency = 2.5f;
+			config.speed = 14.0f * speedScale;
+			config.waveAmplitude = 5.0f * ampScale;
+			config.waveFrequency = 2.5f * freqScale;
 		}
 		else if (pattern == DroneFlightPattern::kSlalom)
 		{
 			config.localOffset = { 0.0f, (i - (count - 1) * 0.5f) * 0.8f, static_cast<float>(i) * 3.5f };
-			config.speed = 20.0f;
-			config.waveAmplitude = 6.0f;
-			config.waveFrequency = 2.0f;
+			config.speed = 20.0f * speedScale;
+			config.waveAmplitude = 6.0f * ampScale;
+			config.waveFrequency = 2.0f * freqScale;
 		}
 		else if (pattern == DroneFlightPattern::kFigureEight)
 		{
 			config.localOffset = { 0.0f, 0.0f, static_cast<float>(i) * 3.0f };
-			config.speed = 15.0f;
-			config.waveAmplitude = 5.0f;
-			config.waveFrequency = 2.0f;
+			config.speed = 15.0f * speedScale;
+			config.waveAmplitude = 5.0f * ampScale;
+			config.waveFrequency = 2.0f * freqScale;
 		}
 
 		auto drone = std::make_unique<FormationDroneEnemy>();
@@ -2055,6 +2101,7 @@ void GamePlayScene::UpdateImGui() {
 				if (ImGui::DragFloat2("Ammo UI Pos", &uiPos.x, 1.0f, 0.0f, 1920.0f))
 				{
 					homingAmmoUI_->SetPosition(uiPos);
+					GlobalVariables::GetInstance()->SetValue("GamePlayUI", "HomingAmmoUIPos", uiPos);
 				}
 			}
 		}
@@ -2065,4 +2112,98 @@ void GamePlayScene::UpdateImGui() {
 
 	ImGui::End();
 #endif
+}
+
+void GamePlayScene::RegisterGlobalVariables() {
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+
+	// ステージ設定
+	gv->CreateGroup("StageConfig");
+	gv->AddItem("StageConfig", "LevelName", std::string("stage1"));
+	gv->AddItem("StageConfig", "CameraFarClip", 600.0f);
+	gv->AddItem("StageConfig", "RailSpeed", 0.32f);
+	gv->AddItem("StageConfig", "PlayerOffsetZ", kPlayerOffsetZ);
+	gv->AddItem("StageConfig", "GoalAppearDistance", kGoalAppearDistance);
+	gv->AddItem("StageConfig", "CityRoadHalfWidth", 20.0f);
+	gv->AddItem("StageConfig", "CityBuildingInterval", 8.0f);
+	gv->AddItem("StageConfig", "CityExtraEndMargin", 150.0f);
+	gv->AddItem("StageConfig", "CityFogNear", 80.0f);
+	gv->AddItem("StageConfig", "CityFogFar", 300.0f);
+	gv->AddItem("StageConfig", "DirLightColor", Vector4{ 1.0f, 1.0f, 1.0f, 1.0f });
+	gv->AddItem("StageConfig", "DirLightDirection", Vector3{ 0.0f, -1.0f, 0.5f });
+	gv->AddItem("StageConfig", "DirLightIntensity", 1.0f);
+
+	// 演出シーケンス設定
+	gv->CreateGroup("SceneSequence");
+	gv->AddItem("SceneSequence", "IntroCameraDuration", introCameraDuration_);
+	gv->AddItem("SceneSequence", "PlayerMaterializeLeadTime", playerMaterializeLeadTime_);
+	gv->AddItem("SceneSequence", "PlayerMaterializeDuration", playerMaterializeDuration_);
+	gv->AddItem("SceneSequence", "PlayerMaterializePostWait", kPlayerMaterializePostWait);
+	gv->AddItem("SceneSequence", "IntroStartOffset", introStartOffset_);
+	gv->AddItem("SceneSequence", "IntroSideOffset", introSideOffset_);
+	gv->AddItem("SceneSequence", "IntroApproachOffset", introApproachOffset_);
+	gv->AddItem("SceneSequence", "IntroStartFov", introStartFov_);
+	gv->AddItem("SceneSequence", "IntroEndFov", introEndFov_);
+	gv->AddItem("SceneSequence", "ClearHitStopDuration", kClearHitStopDuration);
+	gv->AddItem("SceneSequence", "ClearShatterDuration", kClearShatterDuration);
+	gv->AddItem("SceneSequence", "PlayerDisappearPostWait", kPlayerDisappearPostWait);
+	gv->AddItem("SceneSequence", "KillShakeDuration", 0.15f);
+	gv->AddItem("SceneSequence", "KillShakeMagnitude", 0.35f);
+	gv->AddItem("SceneSequence", "ReflectShakeDuration", 0.10f);
+	gv->AddItem("SceneSequence", "ReflectShakeMagnitude", 0.14f);
+
+	// UI配置・サイズ設定
+	gv->CreateGroup("GamePlayUI");
+	gv->AddItem("GamePlayUI", "HpBarPos", Vector2{ 10.0f, 10.0f });
+	gv->AddItem("GamePlayUI", "HpBarHeight", 40.0f);
+	gv->AddItem("GamePlayUI", "HpBarWidthPerHp", 4.0f);
+	gv->AddItem("GamePlayUI", "HomingAmmoUIPos", Vector2{ 12.0f, 58.0f });
+	gv->AddItem("GamePlayUI", "ScoreStartPos", Vector2{ 1260.0f, 20.0f });
+	gv->AddItem("GamePlayUI", "ScoreDigitSize", Vector2{ 24.0f, 48.0f });
+}
+
+void GamePlayScene::ApplyGlobalVariables() {
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+
+	// 演出シーケンスパラメータ同期
+	introCameraDuration_ = (std::max)(0.1f, gv->GetFloatValue("SceneSequence", "IntroCameraDuration", 3.8f));
+	playerMaterializeLeadTime_ = gv->GetFloatValue("SceneSequence", "PlayerMaterializeLeadTime", 1.2f);
+	playerMaterializeDuration_ = (std::max)(0.1f, gv->GetFloatValue("SceneSequence", "PlayerMaterializeDuration", 1.4f));
+	introStartOffset_ = gv->GetVector3Value("SceneSequence", "IntroStartOffset", { 65.0f, 55.0f, 45.0f });
+	introSideOffset_ = gv->GetVector3Value("SceneSequence", "IntroSideOffset", { 80.0f, 40.0f, 20.0f });
+	introApproachOffset_ = gv->GetVector3Value("SceneSequence", "IntroApproachOffset", { 35.0f, 15.0f, -25.0f });
+	introStartFov_ = gv->GetFloatValue("SceneSequence", "IntroStartFov", 0.65f);
+	introEndFov_ = gv->GetFloatValue("SceneSequence", "IntroEndFov", 0.45f);
+
+	// レールカメラ速度同期
+	if (railCamera_) {
+		railCamera_->SetSpeed(gv->GetFloatValue("StageConfig", "RailSpeed", 0.32f));
+	}
+
+	// ライト同期
+	LightManager* lightManager = LightManager::GetInstance();
+	lightManager->SetDirectionalLightColor(gv->GetVector4Value("StageConfig", "DirLightColor", { 1.0f, 1.0f, 1.0f, 1.0f }));
+	lightManager->SetDirectionalLightDirection(gv->GetVector3Value("StageConfig", "DirLightDirection", { 0.0f, -1.0f, 0.5f }));
+	lightManager->SetDirectionalLightIntensity(gv->GetFloatValue("StageConfig", "DirLightIntensity", 1.0f));
+
+	// フォグ同期
+	if (cityBackground_) {
+		float fogNear = gv->GetFloatValue("StageConfig", "CityFogNear", 80.0f);
+		float fogFar = gv->GetFloatValue("StageConfig", "CityFogFar", 300.0f);
+		cityBackground_->SetFog(fogNear, fogFar);
+		if (goal_) {
+			goal_->SetFog(fogNear, fogFar);
+		}
+	}
+
+	// UI位置・サイズ同期
+	if (uiPlayerHp_ && player_) {
+		uiPlayerHp_->SetPosition(gv->GetVector2Value("GamePlayUI", "HpBarPos", { 10.0f, 10.0f }));
+		float hpBarHeight = gv->GetFloatValue("GamePlayUI", "HpBarHeight", 40.0f);
+		float hpBarWidthPerHp = gv->GetFloatValue("GamePlayUI", "HpBarWidthPerHp", 4.0f);
+		uiPlayerHp_->SetSize({ player_->GetHP() * hpBarWidthPerHp, hpBarHeight });
+	}
+	if (homingAmmoUI_) {
+		homingAmmoUI_->SetPosition(gv->GetVector2Value("GamePlayUI", "HomingAmmoUIPos", { 12.0f, 58.0f }));
+	}
 }

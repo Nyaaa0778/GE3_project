@@ -65,7 +65,7 @@ public:
 	/// <summary>
 	/// スコア値取得
 	/// </summary>
-	int GetScore() const override { return 150; }
+	int GetScore() const override;
 
 private:
 	// 各飛行パターンの位置計算

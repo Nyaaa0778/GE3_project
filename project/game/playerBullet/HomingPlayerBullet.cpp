@@ -66,9 +66,10 @@ void HomingPlayerBullet::Initialize(const PlayerBulletParam& param) {
 	progress_ = 0.0f;
 	progressSpeed_ = 1.0f / duration;
 
-	// コライダーの初期設定 (球, 半径 0.8)
+	// コライダーの初期設定 (球)
+	float collisionRadius = GlobalVariables::GetInstance()->GetFloatValue("Player", "HomingCollisionRadius", 0.8f);
 	SetShape(ColliderShape::kSphere);
-	SetSphere({ 0.8f });
+	SetSphere({ collisionRadius });
 
 	hasArrived_ = false;
 	isDead_ = false;
@@ -110,7 +111,8 @@ void HomingPlayerBullet::Update(const std::list<EnemyBase*>& enemies) {
 		reflectElapsed_ += dt;
 
 		// 反射直後の一定時間のみ、プレイヤーの最新位置へ緩やかに旋回追尾（避けられる程度）
-		if (reflectElapsed_ < kReflectHomingDuration) {
+		float reflectDuration = GlobalVariables::GetInstance()->GetFloatValue("Player", "HomingReflectDuration", kReflectHomingDuration);
+		if (reflectElapsed_ < reflectDuration) {
 			Vector3 toPlayer = reflectTargetPos_ - worldTransform_.translation;
 			float distToPlayer = Length(toPlayer);
 			if (distToPlayer > 1.5f && Length(velocity_) > 0.001f) {

@@ -1,0 +1,32 @@
+{
+    "SceneSequence": {
+        "ClearHitStopDuration": 0.3,
+        "ClearShatterDuration": 1.35,
+        "IntroApproachOffset": [
+            35.0,
+            15.0,
+            -25.0
+        ],
+        "IntroCameraDuration": 3.8,
+        "IntroEndFov": 0.45,
+        "IntroSideOffset": [
+            80.0,
+            40.0,
+            20.0
+        ],
+        "IntroStartFov": 0.65,
+        "IntroStartOffset": [
+            65.0,
+            55.0,
+            45.0
+        ],
+        "KillShakeDuration": 0.15,
+        "KillShakeMagnitude": 0.35,
+        "PlayerDisappearPostWait": 0.4,
+        "PlayerMaterializeDuration": 1.4,
+        "PlayerMaterializeLeadTime": 1.2,
+        "PlayerMaterializePostWait": 0.25,
+        "ReflectShakeDuration": 0.1,
+        "ReflectShakeMagnitude": 0.14
+    }
+}

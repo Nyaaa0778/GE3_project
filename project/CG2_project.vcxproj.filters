@@ -144,6 +144,9 @@
     <ClCompile Include="engine\core\utility\StringUtility.cpp">
       <Filter>ソース ファイル\engine\core</Filter>
     </ClCompile>
+    <ClCompile Include="engine\core\utility\GlobalVariables.cpp">
+      <Filter>ソース ファイル\engine\core</Filter>
+    </ClCompile>
     <ClCompile Include="engine\2d\Sprite.cpp">
       <Filter>ソース ファイル\engine\2d</Filter>
     </ClCompile>
@@ -467,6 +470,9 @@
       <Filter>ヘッダー ファイル\engine\core</Filter>
     </ClInclude>
     <ClInclude Include="engine\core\utility\StringUtility.h">
+      <Filter>ヘッダー ファイル\engine\core</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\core\utility\GlobalVariables.h">
       <Filter>ヘッダー ファイル\engine\core</Filter>
     </ClInclude>
     <ClInclude Include="engine\core\debug\D3DResourceLeakChecker.h">

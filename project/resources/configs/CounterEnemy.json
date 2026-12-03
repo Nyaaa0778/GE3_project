@@ -1,0 +1,19 @@
+{
+    "CounterEnemy": {
+        "AttackBulletSpeed": 36.0,
+        "AttackChargeTime": 0.55,
+        "AttackOpenDuration": 1.45,
+        "CollisionSize": [
+            1.6,
+            1.6,
+            1.6
+        ],
+        "CounterWaitDuration": 2.5,
+        "EngageDistance": 55.0,
+        "HoverOffsetZ": 28.0,
+        "MaxEngageTime": 12.0,
+        "ReflectFlashDuration": 0.22,
+        "ReflectedBulletSpeed": 52.0,
+        "Score": 400
+    }
+}

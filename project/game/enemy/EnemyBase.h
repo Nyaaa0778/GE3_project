@@ -56,7 +56,7 @@ public:
 	void SetKilledByPlayerBullet(bool killed) { isKilledByPlayerBullet_ = killed; }
 
 	// スコア値取得
-	virtual int GetScore() const { return 100; }
+	virtual int GetScore() const;
 
 	// カウンター構え中かどうか
 	virtual bool IsCountering() const { return false; }

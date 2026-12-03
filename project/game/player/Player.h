@@ -90,16 +90,16 @@ public:
 
 	// ホーミング弾残弾システム
 	int GetHomingAmmo() const { return homingAmmo_; }
-	int GetMaxHomingAmmo() const { return kMaxHomingAmmo; }
+	int GetMaxHomingAmmo() const { return maxHomingAmmo_; }
 	float GetHomingRechargeProgress() const {
-		return (kHomingRechargeTime > 0.0f) ? (homingRechargeTimer_ / kHomingRechargeTime) : 1.0f;
+		return (homingRechargeTime_ > 0.0f) ? (homingRechargeTimer_ / homingRechargeTime_) : 1.0f;
 	}
 	float GetHomingRemainingTime() const {
-		if (homingAmmo_ >= kMaxHomingAmmo) return 0.0f;
-		return (std::max)(0.0f, kHomingRechargeTime - homingRechargeTimer_);
+		if (homingAmmo_ >= maxHomingAmmo_) return 0.0f;
+		return (std::max)(0.0f, homingRechargeTime_ - homingRechargeTimer_);
 	}
-	float GetHomingRechargeTime() const { return kHomingRechargeTime; }
-	void SetHomingRechargeTime(float time) { kHomingRechargeTime = time; }
+	float GetHomingRechargeTime() const { return homingRechargeTime_; }
+	void SetHomingRechargeTime(float time);
 
 	// すでに飛行中のホーミング弾のターゲットになっているか
 	bool IsTargetedByActiveHomingBullet(const EnemyBase* enemy) const;
@@ -180,16 +180,25 @@ public:
 	static constexpr size_t kMaxBullets = 50;
 
 	Vector3 bulletVelocity_ = {0.0f, 0.0f, 0.0f};
-	static constexpr float kBulletSpeed = 7.0f;
+	float bulletSpeed_ = 7.0f;
 
-	static constexpr float kCooldownDuration = 0.1f;
+	float cooldownDuration_ = 0.1f;
 	float cooldownTimer_ = 0.0f;
 
 	// ホーミング弾のリチャージシステム
-	static constexpr int kMaxHomingAmmo = 5;
-	int homingAmmo_ = kMaxHomingAmmo;
-	float kHomingRechargeTime = 2.0f; // 1発回復するのに要する時間（秒）
+	int maxHomingAmmo_ = 5;
+	int homingAmmo_ = 5;
+	float homingRechargeTime_ = 2.0f; // 1発回復するのに要する時間（秒）
 	float homingRechargeTimer_ = 0.0f;
+
+	// 調整パラメータ（GlobalVariables同期用）
+	float initialHp_ = 100.0f;
+	float damagePerHit_ = 100.0f;
+	float dissolveDuration_ = 1.5f;
+	float collisionRadius_ = 0.5f;
+
+	void RegisterGlobalVariables();
+	void ApplyGlobalVariables();
 
 	// 前フレームのワールド座標（速度計算用）
 	Vector3 prevWorldPos_ = { 0.0f, 0.0f, 0.0f };

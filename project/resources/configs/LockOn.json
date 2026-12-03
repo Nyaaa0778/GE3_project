@@ -1,0 +1,7 @@
+{
+    "LockOn": {
+        "BaseWireframeSize": 0.95,
+        "DistancePx": 60.0,
+        "MaxTargets": 5
+    }
+}
