@@ -97,6 +97,17 @@ private:
 	GlobalVariables(const GlobalVariables&) = delete;
 	GlobalVariables& operator=(const GlobalVariables&) = delete;
 
+	const Item* FindItem(const std::string& groupName, const std::string& key) const;
+
+	template<typename T>
+	void AddItemImpl(const std::string& groupName, const std::string& key, const T& value);
+
+	template<typename T>
+	void SetValueImpl(const std::string& groupName, const std::string& key, const T& value);
+
+	template<typename T>
+	T GetValueImpl(const std::string& groupName, const std::string& key, const T& defaultValue) const;
+
 private:
 	// 全データ（グループ名 -> グループ）
 	std::map<std::string, Group> datas_;

@@ -3,6 +3,7 @@
 #include "IScene.h"
 #include "WorldTransform.h"
 #include "LevelData.h"
+#include "Vector4.h"
 
 #include <memory>
 #include <vector>
@@ -210,6 +211,30 @@ private:
 
 	// ドローン編隊の生成
 	void SpawnDroneFormation(const Vector3& basePos, DroneFlightPattern pattern, int count = 4);
+
+	// 敵スポーナーデータから敵を生成
+	void SpawnEnemyFromSpawner(const LevelData::SpawnerData& spawner);
+
+	// 共通サイバーバースト演出（全方位光粒子＋デジタルグリッチボックス＋シェイク）
+	struct CyberBurstEffectParam {
+		int circleCount = 12;
+		float circleMinSpeed = 2.0f;
+		float circleSpeedRange = 2.5f;
+		float circlePitchRange = 1.4f;
+		std::vector<Vector4> circleColors;
+		float circleScale = 0.12f;
+		float circleLife = 0.40f;
+
+		int boxCount = 4;
+		float boxSpeedRange = 4.0f;
+		Vector4 boxColor = { 1.0f, 1.0f, 1.0f, 0.85f };
+		float boxScale = 0.12f;
+		float boxLife = 0.35f;
+
+		float shakeDuration = 0.10f;
+		float shakeMagnitude = 0.10f;
+	};
+	void EmitCyberBurstEffect(const Vector3& origin, const CyberBurstEffectParam& param);
 
 	// 全ての衝突判定をチェック
 	void CheckAllCollisions();

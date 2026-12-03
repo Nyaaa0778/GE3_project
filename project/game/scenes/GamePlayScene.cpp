@@ -496,45 +496,7 @@ void GamePlayScene::Update() {
 				{
 					if (currentSplineTime >= it->spawnTime)
 					{
-						// entityType に応じて敵を分岐生成
-						if (it->entityType.find("Drone") != std::string::npos ||
-							it->entityType.find("Formation") != std::string::npos ||
-							it->entityType.find("Wave") != std::string::npos)
-						{
-							DroneFlightPattern pattern = DroneFlightPattern::kSineWave;
-							if (it->entityType.find("Circle") != std::string::npos)
-							{
-								pattern = DroneFlightPattern::kCircle;
-							}
-							else if (it->entityType.find("Slalom") != std::string::npos)
-							{
-								pattern = DroneFlightPattern::kSlalom;
-							}
-							else if (it->entityType.find("FigureEight") != std::string::npos)
-							{
-								pattern = DroneFlightPattern::kFigureEight;
-							}
-
-							int droneCount = (std::max)(1, static_cast<int>(GlobalVariables::GetInstance()->GetIntValue("FormationDrone", "DefaultCount", 4)));
-							SpawnDroneFormation(it->translation, pattern, droneCount);
-						}
-						else if (it->entityType.find("Counter") != std::string::npos)
-						{
-							auto enemy = std::make_unique<CounterEnemy>();
-							enemy->Initialize(enemyModel_.get(), camera_.get(), it->translation, player_.get());
-							enemy->GetWorldTransform().rotation = it->rotation;
-							enemy->GetWorldTransform().scale = it->scaling;
-							enemies_.push_back(std::move(enemy));
-						}
-						else
-						{
-							auto enemy = std::make_unique<RusherEnemy>();
-							enemy->Initialize(enemyModel_.get(), camera_.get(), it->translation, player_.get());
-							enemy->GetWorldTransform().rotation = it->rotation;
-							enemy->GetWorldTransform().scale = it->scaling;
-							enemies_.push_back(std::move(enemy));
-						}
-
+						SpawnEnemyFromSpawner(*it);
 						it = pendingEnemies_.erase(it);
 					}
 					else
@@ -1017,41 +979,22 @@ void GamePlayScene::Update() {
 				if (threshold >= 0.35f && !isOuterBreakTriggered_)
 				{
 					isOuterBreakTriggered_ = true;
-
-					// 外殻フレームが割れた瞬間にパチッと散るシアン火花 (8個)
-					for (int i = 0; i < 8; ++i)
-					{
-						float angle = (static_cast<float>(i) / 8.0f) * 6.2831853f;
-						float speed = 2.0f + (static_cast<float>(rand()) / RAND_MAX) * 2.0f;
-						float pitch = (static_cast<float>(rand()) / RAND_MAX - 0.5f) * 1.2f;
-
-						Vector3 vel = {
-							std::cos(angle) * std::cos(pitch) * speed,
-							std::sin(pitch) * speed,
-							std::sin(angle) * std::cos(pitch) * speed
-						};
-						Vector4 color = ((i % 2) == 0)
-							? Vector4{ 0.20f, 0.95f, 1.0f, 0.85f } // シアン
-							: Vector4{ 1.0f, 1.0f, 1.0f, 0.90f };   // ホワイト
-
-						ParticleManager::GetInstance()->Emit("CircleParticle", playerPos, vel, color, { 0.10f, 0.10f, 0.10f }, 0.35f, 1);
-					}
-
-					// 微小破片キューブ (3個)
-					for (int i = 0; i < 3; ++i)
-					{
-						Vector3 boxVel = {
-							(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 3.0f,
-							(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 3.0f,
-							(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 3.0f
-						};
-						ParticleManager::GetInstance()->Emit("DigitalGlitchBox", playerPos, boxVel, { 0.9f, 1.0f, 1.0f, 0.8f }, { 0.10f, 0.10f, 0.10f }, 0.35f, 1);
-					}
-
-					if (shake_)
-					{
-						shake_->Start(0.08f, 0.08f);
-					}
+					CyberBurstEffectParam burst;
+					burst.circleCount = 8;
+					burst.circleMinSpeed = 2.0f;
+					burst.circleSpeedRange = 2.0f;
+					burst.circlePitchRange = 1.2f;
+					burst.circleColors = { { 0.20f, 0.95f, 1.0f, 0.85f }, { 1.0f, 1.0f, 1.0f, 0.90f } };
+					burst.circleScale = 0.10f;
+					burst.circleLife = 0.35f;
+					burst.boxCount = 3;
+					burst.boxSpeedRange = 3.0f;
+					burst.boxColor = { 0.9f, 1.0f, 1.0f, 0.8f };
+					burst.boxScale = 0.10f;
+					burst.boxLife = 0.35f;
+					burst.shakeDuration = 0.08f;
+					burst.shakeMagnitude = 0.08f;
+					EmitCyberBurstEffect(playerPos, burst);
 				}
 
 				// ----------------------------------------------------
@@ -1060,41 +1003,22 @@ void GamePlayScene::Update() {
 				if (threshold >= 0.68f && !isMiddleBreakTriggered_)
 				{
 					isMiddleBreakTriggered_ = true;
-
-					// マゼンタ火花 (10個)
-					for (int i = 0; i < 10; ++i)
-					{
-						float angle = (static_cast<float>(i) / 10.0f) * 6.2831853f;
-						float speed = 2.2f + (static_cast<float>(rand()) / RAND_MAX) * 2.5f;
-						float pitch = (static_cast<float>(rand()) / RAND_MAX - 0.5f) * 1.4f;
-
-						Vector3 vel = {
-							std::cos(angle) * std::cos(pitch) * speed,
-							std::sin(pitch) * speed,
-							std::sin(angle) * std::cos(pitch) * speed
-						};
-						Vector4 color = ((i % 2) == 0)
-							? Vector4{ 1.0f, 0.15f, 0.75f, 0.85f } // マゼンタ
-							: Vector4{ 1.0f, 0.85f, 0.25f, 0.85f }; // ゴールド
-
-						ParticleManager::GetInstance()->Emit("CircleParticle", playerPos, vel, color, { 0.11f, 0.11f, 0.11f }, 0.35f, 1);
-					}
-
-					// 微小破片キューブ (4個)
-					for (int i = 0; i < 4; ++i)
-					{
-						Vector3 boxVel = {
-							(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 3.5f,
-							(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 3.5f,
-							(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 3.5f
-						};
-						ParticleManager::GetInstance()->Emit("DigitalGlitchBox", playerPos, boxVel, { 1.0f, 0.3f, 0.8f, 0.8f }, { 0.11f, 0.11f, 0.11f }, 0.35f, 1);
-					}
-
-					if (shake_)
-					{
-						shake_->Start(0.10f, 0.10f);
-					}
+					CyberBurstEffectParam burst;
+					burst.circleCount = 10;
+					burst.circleMinSpeed = 2.2f;
+					burst.circleSpeedRange = 2.5f;
+					burst.circlePitchRange = 1.4f;
+					burst.circleColors = { { 1.0f, 0.15f, 0.75f, 0.85f }, { 1.0f, 0.85f, 0.25f, 0.85f } };
+					burst.circleScale = 0.11f;
+					burst.circleLife = 0.35f;
+					burst.boxCount = 4;
+					burst.boxSpeedRange = 3.5f;
+					burst.boxColor = { 1.0f, 0.3f, 0.8f, 0.8f };
+					burst.boxScale = 0.11f;
+					burst.boxLife = 0.35f;
+					burst.shakeDuration = 0.10f;
+					burst.shakeMagnitude = 0.10f;
+					EmitCyberBurstEffect(playerPos, burst);
 				}
 
 				// ----------------------------------------------------
@@ -1103,43 +1027,26 @@ void GamePlayScene::Update() {
 				if (threshold >= 0.98f && !isCoreBreakTriggered_)
 				{
 					isCoreBreakTriggered_ = true;
-
-					// コア消滅時の星屑光粒子 (16個)
-					for (int i = 0; i < 16; ++i)
-					{
-						float angle = (static_cast<float>(i) / 16.0f) * 6.2831853f;
-						float speed = 2.5f + (static_cast<float>(rand()) / RAND_MAX) * 3.0f;
-						float pitch = (static_cast<float>(rand()) / RAND_MAX - 0.5f) * 1.5f;
-
-						Vector3 vel = {
-							std::cos(angle) * std::cos(pitch) * speed,
-							std::sin(pitch) * speed,
-							std::sin(angle) * std::cos(pitch) * speed
-						};
-						Vector4 color;
-						int cType = i % 3;
-						if (cType == 0) color = { 1.0f, 0.95f, 0.30f, 0.90f };      // ゴールド
-						else if (cType == 1) color = { 0.20f, 1.0f, 1.0f, 0.90f };   // シアン
-						else color = { 1.0f, 1.0f, 1.0f, 0.90f };                   // ホワイト
-
-						ParticleManager::GetInstance()->Emit("CircleParticle", playerPos, vel, color, { 0.12f, 0.12f, 0.12f }, 0.45f, 1);
-					}
-
-					// 微小破片キューブ (5個)
-					for (int i = 0; i < 5; ++i)
-					{
-						Vector3 boxVel = {
-							(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 4.0f,
-							(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 4.0f,
-							(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 4.0f
-						};
-						ParticleManager::GetInstance()->Emit("DigitalGlitchBox", playerPos, boxVel, { 1.0f, 0.95f, 0.4f, 0.85f }, { 0.12f, 0.12f, 0.12f }, 0.40f, 1);
-					}
-
-					if (shake_)
-					{
-						shake_->Start(0.10f, 0.10f);
-					}
+					CyberBurstEffectParam burst;
+					burst.circleCount = 16;
+					burst.circleMinSpeed = 2.5f;
+					burst.circleSpeedRange = 3.0f;
+					burst.circlePitchRange = 1.5f;
+					burst.circleColors = {
+						{ 1.0f, 0.95f, 0.30f, 0.90f },
+						{ 0.20f, 1.0f, 1.0f, 0.90f },
+						{ 1.0f, 1.0f, 1.0f, 0.90f }
+					};
+					burst.circleScale = 0.12f;
+					burst.circleLife = 0.45f;
+					burst.boxCount = 5;
+					burst.boxSpeedRange = 4.0f;
+					burst.boxColor = { 1.0f, 0.95f, 0.4f, 0.85f };
+					burst.boxScale = 0.12f;
+					burst.boxLife = 0.40f;
+					burst.shakeDuration = 0.10f;
+					burst.shakeMagnitude = 0.10f;
+					EmitCyberBurstEffect(playerPos, burst);
 				}
 			}
 			else
@@ -1602,42 +1509,22 @@ void GamePlayScene::ChangePhase(Phase nextPhase) {
 
 			Vector3 playerPos = player_->GetWorldPosition();
 
-			// 被弾スパーク粒子 (24個)
-			for (int i = 0; i < 24; ++i)
-			{
-				float angle = (static_cast<float>(i) / 24.0f) * 6.2831853f;
-				float speed = 3.5f + (static_cast<float>(rand()) / RAND_MAX) * 4.5f;
-				float pitchAngle = (static_cast<float>(rand()) / RAND_MAX - 0.5f) * 1.6f;
-
-				Vector3 burstVel = {
-					std::cos(angle) * std::cos(pitchAngle) * speed,
-					std::sin(pitchAngle) * speed,
-					std::sin(angle) * std::cos(pitchAngle) * speed
-				};
-
-				Vector4 color = ((i % 2) == 0)
-					? Vector4{ 1.0f, 0.25f, 0.30f, 1.0f }  // クリムゾンレッド
-					: Vector4{ 0.20f, 0.90f, 1.0f, 1.0f }; // シアン
-
-				ParticleManager::GetInstance()->Emit("CircleParticle", playerPos, burstVel, color, { 0.20f, 0.20f, 0.20f }, 0.45f, 1);
-			}
-
-			// デジタルグリッチボックスのスパーク (10個)
-			for (int i = 0; i < 10; ++i)
-			{
-				Vector3 boxVel = {
-					(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 5.0f,
-					(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 5.0f,
-					(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 5.0f
-				};
-				ParticleManager::GetInstance()->Emit("DigitalGlitchBox", playerPos, boxVel, { 1.0f, 0.30f, 0.35f, 1.0f }, { 0.18f, 0.18f, 0.18f }, 0.35f, 1);
-			}
-
-			// 初動の被弾カメラマイクロシェイク
-			if (shake_)
-			{
-				shake_->Start(0.15f, 0.12f);
-			}
+			CyberBurstEffectParam burst;
+			burst.circleCount = 24;
+			burst.circleMinSpeed = 3.5f;
+			burst.circleSpeedRange = 4.5f;
+			burst.circlePitchRange = 1.6f;
+			burst.circleColors = { { 1.0f, 0.25f, 0.30f, 1.0f }, { 0.20f, 0.90f, 1.0f, 1.0f } };
+			burst.circleScale = 0.20f;
+			burst.circleLife = 0.45f;
+			burst.boxCount = 10;
+			burst.boxSpeedRange = 5.0f;
+			burst.boxColor = { 1.0f, 0.30f, 0.35f, 1.0f };
+			burst.boxScale = 0.18f;
+			burst.boxLife = 0.35f;
+			burst.shakeDuration = 0.15f;
+			burst.shakeMagnitude = 0.12f;
+			EmitCyberBurstEffect(playerPos, burst);
 		}
 		// 4. 通常フェードアウトの初期化
 		fadeAlpha_ = 0.0f;
@@ -1818,39 +1705,22 @@ void GamePlayScene::UpdateIntroCamera() {
 			if (matProgress >= 0.98f && !playerMaterializedEffectTriggered_) {
 				playerMaterializedEffectTriggered_ = true;
 
-				// 1. 全方位へ光粒子とグリッチボックスが弾けるバースト (36個)
-				for (int i = 0; i < 36; ++i) {
-					float angle = (static_cast<float>(i) / 36.0f) * 6.2831853f;
-					float speed = 4.0f + (static_cast<float>(rand()) / RAND_MAX) * 6.0f;
-					float pitchAngle = (static_cast<float>(rand()) / RAND_MAX - 0.5f) * 1.5f;
-
-					Vector3 burstVel = {
-						std::cos(angle) * std::cos(pitchAngle) * speed,
-						std::sin(pitchAngle) * speed,
-						std::sin(angle) * std::cos(pitchAngle) * speed
-					};
-
-					Vector4 color = ((i % 2) == 0)
-						? Vector4{ 0.0f, 1.0f, 1.0f, 1.0f }   // シアン
-						: Vector4{ 1.0f, 0.2f, 0.9f, 1.0f }; // マゼンタ
-
-					ParticleManager::GetInstance()->Emit("CircleParticle", playerPos, burstVel, color, { 0.22f, 0.22f, 0.22f }, 0.55f, 1);
-				}
-
-				// デジタルグリッチボックスの拡散 (12個)
-				for (int i = 0; i < 12; ++i) {
-					Vector3 boxVel = {
-						(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 8.0f,
-						(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 8.0f,
-						(static_cast<float>(rand()) / RAND_MAX - 0.5f) * 8.0f
-					};
-					ParticleManager::GetInstance()->Emit("DigitalGlitchBox", playerPos, boxVel, { 1.0f, 0.95f, 0.3f, 1.0f }, { 0.22f, 0.22f, 0.22f }, 0.45f, 1);
-				}
-
-				// 2. 手応えのあるカメラマイクロシェイク
-				if (shake_) {
-					shake_->Start(0.22f, 0.40f);
-				}
+				CyberBurstEffectParam burst;
+				burst.circleCount = 36;
+				burst.circleMinSpeed = 4.0f;
+				burst.circleSpeedRange = 6.0f;
+				burst.circlePitchRange = 1.5f;
+				burst.circleColors = { { 0.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 0.2f, 0.9f, 1.0f } };
+				burst.circleScale = 0.22f;
+				burst.circleLife = 0.55f;
+				burst.boxCount = 12;
+				burst.boxSpeedRange = 8.0f;
+				burst.boxColor = { 1.0f, 0.95f, 0.3f, 1.0f };
+				burst.boxScale = 0.22f;
+				burst.boxLife = 0.45f;
+				burst.shakeDuration = 0.22f;
+				burst.shakeMagnitude = 0.40f;
+				EmitCyberBurstEffect(playerPos, burst);
 			}
 		}
 
@@ -1860,6 +1730,86 @@ void GamePlayScene::UpdateIntroCamera() {
 			playerMaterializeTimer_ >= playerMaterializeDuration_ + matPostWait) {
 			ChangePhase(Phase::kPlay);
 		}
+	}
+}
+
+void GamePlayScene::SpawnEnemyFromSpawner(const LevelData::SpawnerData& spawner) {
+	if (spawner.entityType.find("Drone") != std::string::npos ||
+		spawner.entityType.find("Formation") != std::string::npos ||
+		spawner.entityType.find("Wave") != std::string::npos)
+	{
+		DroneFlightPattern pattern = DroneFlightPattern::kSineWave;
+		if (spawner.entityType.find("Circle") != std::string::npos)
+		{
+			pattern = DroneFlightPattern::kCircle;
+		}
+		else if (spawner.entityType.find("Slalom") != std::string::npos)
+		{
+			pattern = DroneFlightPattern::kSlalom;
+		}
+		else if (spawner.entityType.find("FigureEight") != std::string::npos)
+		{
+			pattern = DroneFlightPattern::kFigureEight;
+		}
+
+		int droneCount = (std::max)(1, static_cast<int>(GlobalVariables::GetInstance()->GetIntValue("FormationDrone", "DefaultCount", 4)));
+		SpawnDroneFormation(spawner.translation, pattern, droneCount);
+	}
+	else if (spawner.entityType.find("Counter") != std::string::npos)
+	{
+		auto enemy = std::make_unique<CounterEnemy>();
+		enemy->Initialize(enemyModel_.get(), camera_.get(), spawner.translation, player_.get());
+		enemy->GetWorldTransform().rotation = spawner.rotation;
+		enemy->GetWorldTransform().scale = spawner.scaling;
+		enemies_.push_back(std::move(enemy));
+	}
+	else
+	{
+		auto enemy = std::make_unique<RusherEnemy>();
+		enemy->Initialize(enemyModel_.get(), camera_.get(), spawner.translation, player_.get());
+		enemy->GetWorldTransform().rotation = spawner.rotation;
+		enemy->GetWorldTransform().scale = spawner.scaling;
+		enemies_.push_back(std::move(enemy));
+	}
+}
+
+void GamePlayScene::EmitCyberBurstEffect(const Vector3& origin, const CyberBurstEffectParam& param) {
+	ParticleManager* pm = ParticleManager::GetInstance();
+	const Vector4 defaultColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+
+	// 全方位へ光粒子を放出
+	for (int i = 0; i < param.circleCount; ++i)
+	{
+		float angle = (static_cast<float>(i) / static_cast<float>(param.circleCount)) * 6.2831853f;
+		float speed = param.circleMinSpeed + (static_cast<float>(rand()) / RAND_MAX) * param.circleSpeedRange;
+		float pitch = (static_cast<float>(rand()) / RAND_MAX - 0.5f) * param.circlePitchRange;
+
+		Vector3 vel = {
+			std::cos(angle) * std::cos(pitch) * speed,
+			std::sin(pitch) * speed,
+			std::sin(angle) * std::cos(pitch) * speed
+		};
+		Vector4 color = param.circleColors.empty()
+			? defaultColor
+			: param.circleColors[static_cast<size_t>(i) % param.circleColors.size()];
+
+		pm->Emit("CircleParticle", origin, vel, color, { param.circleScale, param.circleScale, param.circleScale }, param.circleLife, 1);
+	}
+
+	// デジタルグリッチボックスを放出
+	for (int i = 0; i < param.boxCount; ++i)
+	{
+		Vector3 boxVel = {
+			(static_cast<float>(rand()) / RAND_MAX - 0.5f) * param.boxSpeedRange,
+			(static_cast<float>(rand()) / RAND_MAX - 0.5f) * param.boxSpeedRange,
+			(static_cast<float>(rand()) / RAND_MAX - 0.5f) * param.boxSpeedRange
+		};
+		pm->Emit("DigitalGlitchBox", origin, boxVel, param.boxColor, { param.boxScale, param.boxScale, param.boxScale }, param.boxLife, 1);
+	}
+
+	if (shake_ && param.shakeDuration > 0.0f && param.shakeMagnitude > 0.0f)
+	{
+		shake_->Start(param.shakeDuration, param.shakeMagnitude);
 	}
 }
 

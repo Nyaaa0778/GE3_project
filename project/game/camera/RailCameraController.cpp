@@ -81,27 +81,15 @@ void RailCameraController::Update(bool activeController) {
 			}
 		}
 
-		Vector3 position = EvaluateSpline(controlPoints_, splineTime_);
-		worldTransform_.translation = position;
-
-		Vector3 tangent = EvaluateSplineTangent(controlPoints_, splineTime_);
-		if (Length(tangent) > 0.0001f) {
-			tangent = Normalize(tangent);
-			float yaw = atan2f(tangent.x, tangent.z);
-			float pitch = atan2f(-tangent.y, sqrtf(tangent.x * tangent.x + tangent.z * tangent.z));
-			worldTransform_.rotation = { pitch, yaw, 0.0f };
-		}
+		ApplySplineTransform(false);
 	}
 
 	// ------------------------------------
 	// 2. 行列計算とカメラ同期
 	// ------------------------------------
 	worldTransform_.UpdateMatrix();
-
 	if (activeController) {
-		camera_->matWorld = worldTransform_.matWorld;
-		camera_->matView = MakeInverseMatrix(worldTransform_.matWorld);
-		camera_->UpdateViewProjection();
+		SyncCamera();
 	}
 
 #ifdef USE_IMGUI
@@ -121,40 +109,45 @@ void RailCameraController::Update(bool activeController) {
 	float maxT = (std::max)(0.0f, static_cast<float>(controlPoints_.size()) - 1.0f);
 	if (ImGui::SliderFloat("Position Time", &splineTime_, 0.0f, maxT, "%.3f")) {
 		if (!isPlaying_ && controlPoints_.size() >= 2) {
-			Vector3 position = EvaluateSpline(controlPoints_, splineTime_);
-			worldTransform_.translation = position;
-
-			Vector3 tangent = EvaluateSplineTangent(controlPoints_, splineTime_);
-			if (Length(tangent) > 0.0001f) {
-				tangent = Normalize(tangent);
-				float yaw = atan2f(tangent.x, tangent.z);
-				float pitch = atan2f(-tangent.y, sqrtf(tangent.x * tangent.x + tangent.z * tangent.z));
-				worldTransform_.rotation = { pitch, yaw, 0.0f };
-			}
-			worldTransform_.UpdateMatrix();
-			if (activeController) {
-				camera_->matWorld = worldTransform_.matWorld;
-				camera_->matView = MakeInverseMatrix(worldTransform_.matWorld);
-				camera_->UpdateViewProjection();
-			}
+			ApplySplineTransform(activeController);
 		}
 	}
 
 	if (ImGui::Button("Reset to Start")) {
 		splineTime_ = 0.0f;
 		if (controlPoints_.size() >= 2) {
-			worldTransform_.translation = controlPoints_[0];
-			worldTransform_.UpdateMatrix();
-			if (activeController) {
-				camera_->matWorld = worldTransform_.matWorld;
-				camera_->matView = MakeInverseMatrix(worldTransform_.matWorld);
-				camera_->UpdateViewProjection();
-			}
+			ApplySplineTransform(activeController);
 		}
 	}
 
 	ImGui::End();
 #endif
+}
+
+void RailCameraController::ApplySplineTransform(bool syncCamera) {
+	worldTransform_.translation = EvaluateSpline(controlPoints_, splineTime_);
+
+	Vector3 tangent = EvaluateSplineTangent(controlPoints_, splineTime_);
+	if (Length(tangent) > 0.0001f) {
+		tangent = Normalize(tangent);
+		float yaw = atan2f(tangent.x, tangent.z);
+		float pitch = atan2f(-tangent.y, sqrtf(tangent.x * tangent.x + tangent.z * tangent.z));
+		worldTransform_.rotation = { pitch, yaw, 0.0f };
+	}
+
+	worldTransform_.UpdateMatrix();
+	if (syncCamera) {
+		SyncCamera();
+	}
+}
+
+void RailCameraController::SyncCamera() {
+	if (!camera_) {
+		return;
+	}
+	camera_->matWorld = worldTransform_.matWorld;
+	camera_->matView = MakeInverseMatrix(worldTransform_.matWorld);
+	camera_->UpdateViewProjection();
 }
 
 void RailCameraController::DrawDebugSpline() {

@@ -56,6 +56,10 @@ private:
 	// スクリーン投影ヘルパー
 	bool WorldToScreen(const Vector3& worldPos, Vector2& outScreen) const;
 
+	// 現在のスプライン位置・向きをトランスフォームに反映し、必要に応じてカメラを同期
+	void ApplySplineTransform(bool syncCamera);
+	void SyncCamera();
+
 private:
 	// ワールド変換データ
 	WorldTransform worldTransform_;

@@ -3,6 +3,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <type_traits>
 #include <json.hpp>
 
 #ifdef USE_IMGUI
@@ -231,196 +232,83 @@ void GlobalVariables::SaveAll() {
 	}
 }
 
-void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, int32_t value) {
+const GlobalVariables::Item* GlobalVariables::FindItem(const std::string& groupName, const std::string& key) const {
+	auto itGroup = datas_.find(groupName);
+	if (itGroup == datas_.end()) {
+		return nullptr;
+	}
+	auto itItem = itGroup->second.items.find(key);
+	if (itItem == itGroup->second.items.end()) {
+		return nullptr;
+	}
+	return &itItem->second;
+}
+
+template<typename T>
+void GlobalVariables::AddItemImpl(const std::string& groupName, const std::string& key, const T& value) {
 	Group& group = datas_[groupName];
 	auto it = group.items.find(key);
 	if (it == group.items.end()) {
 		group.items[key] = Item{ value };
-	} else if (std::holds_alternative<float>(it->second.value)) {
-		it->second.value = static_cast<int32_t>(std::get<float>(it->second.value));
+		return;
+	}
+	if constexpr (std::is_same_v<T, int32_t>) {
+		if (std::holds_alternative<float>(it->second.value)) {
+			it->second.value = static_cast<int32_t>(std::get<float>(it->second.value));
+		}
+	} else if constexpr (std::is_same_v<T, float>) {
+		if (std::holds_alternative<int32_t>(it->second.value)) {
+			it->second.value = static_cast<float>(std::get<int32_t>(it->second.value));
+		}
 	}
 }
 
-void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, float value) {
-	Group& group = datas_[groupName];
-	auto it = group.items.find(key);
-	if (it == group.items.end()) {
-		group.items[key] = Item{ value };
-	} else if (std::holds_alternative<int32_t>(it->second.value)) {
-		it->second.value = static_cast<float>(std::get<int32_t>(it->second.value));
-	}
-}
-
-void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, bool value) {
-	Group& group = datas_[groupName];
-	if (group.items.find(key) == group.items.end()) {
-		group.items[key] = Item{ value };
-	}
-}
-
-void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, const std::string& value) {
-	Group& group = datas_[groupName];
-	if (group.items.find(key) == group.items.end()) {
-		group.items[key] = Item{ value };
-	}
-}
-
-void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, const Vector2& value) {
-	Group& group = datas_[groupName];
-	if (group.items.find(key) == group.items.end()) {
-		group.items[key] = Item{ value };
-	}
-}
-
-void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, const Vector3& value) {
-	Group& group = datas_[groupName];
-	if (group.items.find(key) == group.items.end()) {
-		group.items[key] = Item{ value };
-	}
-}
-
-void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, const Vector4& value) {
-	Group& group = datas_[groupName];
-	if (group.items.find(key) == group.items.end()) {
-		group.items[key] = Item{ value };
-	}
-}
-
-void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, int32_t value) {
+template<typename T>
+void GlobalVariables::SetValueImpl(const std::string& groupName, const std::string& key, const T& value) {
 	datas_[groupName].items[key] = Item{ value };
 }
 
-void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, float value) {
-	datas_[groupName].items[key] = Item{ value };
-}
-
-void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, bool value) {
-	datas_[groupName].items[key] = Item{ value };
-}
-
-void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, const std::string& value) {
-	datas_[groupName].items[key] = Item{ value };
-}
-
-void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, const Vector2& value) {
-	datas_[groupName].items[key] = Item{ value };
-}
-
-void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, const Vector3& value) {
-	datas_[groupName].items[key] = Item{ value };
-}
-
-void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, const Vector4& value) {
-	datas_[groupName].items[key] = Item{ value };
-}
-
-int32_t GlobalVariables::GetIntValue(const std::string& groupName, const std::string& key, int32_t defaultValue) const {
-	auto itGroup = datas_.find(groupName);
-	if (itGroup == datas_.end()) {
+template<typename T>
+T GlobalVariables::GetValueImpl(const std::string& groupName, const std::string& key, const T& defaultValue) const {
+	const Item* item = FindItem(groupName, key);
+	if (!item) {
 		return defaultValue;
 	}
-	auto itItem = itGroup->second.items.find(key);
-	if (itItem == itGroup->second.items.end()) {
-		return defaultValue;
-	}
-	if (const auto* val = std::get_if<int32_t>(&itItem->second.value)) {
+	if (const auto* val = std::get_if<T>(&item->value)) {
 		return *val;
 	}
-	if (const auto* val = std::get_if<float>(&itItem->second.value)) {
-		return static_cast<int32_t>(*val);
+	if constexpr (std::is_same_v<T, int32_t>) {
+		if (const auto* val = std::get_if<float>(&item->value)) {
+			return static_cast<int32_t>(*val);
+		}
+	} else if constexpr (std::is_same_v<T, float>) {
+		if (const auto* val = std::get_if<int32_t>(&item->value)) {
+			return static_cast<float>(*val);
+		}
 	}
 	return defaultValue;
 }
 
-float GlobalVariables::GetFloatValue(const std::string& groupName, const std::string& key, float defaultValue) const {
-	auto itGroup = datas_.find(groupName);
-	if (itGroup == datas_.end()) {
-		return defaultValue;
-	}
-	auto itItem = itGroup->second.items.find(key);
-	if (itItem == itGroup->second.items.end()) {
-		return defaultValue;
-	}
-	if (const auto* val = std::get_if<float>(&itItem->second.value)) {
-		return *val;
-	}
-	if (const auto* val = std::get_if<int32_t>(&itItem->second.value)) {
-		return static_cast<float>(*val);
-	}
-	return defaultValue;
-}
+void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, int32_t value) { AddItemImpl(groupName, key, value); }
+void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, float value) { AddItemImpl(groupName, key, value); }
+void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, bool value) { AddItemImpl(groupName, key, value); }
+void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, const std::string& value) { AddItemImpl(groupName, key, value); }
+void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, const Vector2& value) { AddItemImpl(groupName, key, value); }
+void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, const Vector3& value) { AddItemImpl(groupName, key, value); }
+void GlobalVariables::AddItem(const std::string& groupName, const std::string& key, const Vector4& value) { AddItemImpl(groupName, key, value); }
 
-bool GlobalVariables::GetBoolValue(const std::string& groupName, const std::string& key, bool defaultValue) const {
-	auto itGroup = datas_.find(groupName);
-	if (itGroup == datas_.end()) {
-		return defaultValue;
-	}
-	auto itItem = itGroup->second.items.find(key);
-	if (itItem == itGroup->second.items.end()) {
-		return defaultValue;
-	}
-	if (const auto* val = std::get_if<bool>(&itItem->second.value)) {
-		return *val;
-	}
-	return defaultValue;
-}
+void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, int32_t value) { SetValueImpl(groupName, key, value); }
+void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, float value) { SetValueImpl(groupName, key, value); }
+void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, bool value) { SetValueImpl(groupName, key, value); }
+void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, const std::string& value) { SetValueImpl(groupName, key, value); }
+void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, const Vector2& value) { SetValueImpl(groupName, key, value); }
+void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, const Vector3& value) { SetValueImpl(groupName, key, value); }
+void GlobalVariables::SetValue(const std::string& groupName, const std::string& key, const Vector4& value) { SetValueImpl(groupName, key, value); }
 
-std::string GlobalVariables::GetStringValue(const std::string& groupName, const std::string& key, const std::string& defaultValue) const {
-	auto itGroup = datas_.find(groupName);
-	if (itGroup == datas_.end()) {
-		return defaultValue;
-	}
-	auto itItem = itGroup->second.items.find(key);
-	if (itItem == itGroup->second.items.end()) {
-		return defaultValue;
-	}
-	if (const auto* val = std::get_if<std::string>(&itItem->second.value)) {
-		return *val;
-	}
-	return defaultValue;
-}
-
-Vector2 GlobalVariables::GetVector2Value(const std::string& groupName, const std::string& key, const Vector2& defaultValue) const {
-	auto itGroup = datas_.find(groupName);
-	if (itGroup == datas_.end()) {
-		return defaultValue;
-	}
-	auto itItem = itGroup->second.items.find(key);
-	if (itItem == itGroup->second.items.end()) {
-		return defaultValue;
-	}
-	if (const auto* val = std::get_if<Vector2>(&itItem->second.value)) {
-		return *val;
-	}
-	return defaultValue;
-}
-
-Vector3 GlobalVariables::GetVector3Value(const std::string& groupName, const std::string& key, const Vector3& defaultValue) const {
-	auto itGroup = datas_.find(groupName);
-	if (itGroup == datas_.end()) {
-		return defaultValue;
-	}
-	auto itItem = itGroup->second.items.find(key);
-	if (itItem == itGroup->second.items.end()) {
-		return defaultValue;
-	}
-	if (const auto* val = std::get_if<Vector3>(&itItem->second.value)) {
-		return *val;
-	}
-	return defaultValue;
-}
-
-Vector4 GlobalVariables::GetVector4Value(const std::string& groupName, const std::string& key, const Vector4& defaultValue) const {
-	auto itGroup = datas_.find(groupName);
-	if (itGroup == datas_.end()) {
-		return defaultValue;
-	}
-	auto itItem = itGroup->second.items.find(key);
-	if (itItem == itGroup->second.items.end()) {
-		return defaultValue;
-	}
-	if (const auto* val = std::get_if<Vector4>(&itItem->second.value)) {
-		return *val;
-	}
-	return defaultValue;
-}
+int32_t GlobalVariables::GetIntValue(const std::string& groupName, const std::string& key, int32_t defaultValue) const { return GetValueImpl(groupName, key, defaultValue); }
+float GlobalVariables::GetFloatValue(const std::string& groupName, const std::string& key, float defaultValue) const { return GetValueImpl(groupName, key, defaultValue); }
+bool GlobalVariables::GetBoolValue(const std::string& groupName, const std::string& key, bool defaultValue) const { return GetValueImpl(groupName, key, defaultValue); }
+std::string GlobalVariables::GetStringValue(const std::string& groupName, const std::string& key, const std::string& defaultValue) const { return GetValueImpl(groupName, key, defaultValue); }
+Vector2 GlobalVariables::GetVector2Value(const std::string& groupName, const std::string& key, const Vector2& defaultValue) const { return GetValueImpl(groupName, key, defaultValue); }
+Vector3 GlobalVariables::GetVector3Value(const std::string& groupName, const std::string& key, const Vector3& defaultValue) const { return GetValueImpl(groupName, key, defaultValue); }
+Vector4 GlobalVariables::GetVector4Value(const std::string& groupName, const std::string& key, const Vector4& defaultValue) const { return GetValueImpl(groupName, key, defaultValue); }
