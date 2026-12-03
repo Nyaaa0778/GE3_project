@@ -22,6 +22,9 @@ public:
 	static CrtTransition* GetInstance();
 	static void Finalize();
 
+	CrtTransition() = default;
+	~CrtTransition() = default;
+
 	void Initialize();
 	void Update();
 
@@ -59,8 +62,6 @@ public:
 	friend std::default_delete<CrtTransition>;
 
 private:
-	CrtTransition() = default;
-	~CrtTransition() = default;
 	CrtTransition(const CrtTransition&) = delete;
 	CrtTransition& operator=(const CrtTransition&) = delete;
 
