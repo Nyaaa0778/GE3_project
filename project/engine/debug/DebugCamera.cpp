@@ -2,6 +2,8 @@
 
 #include "Input.h"
 
+namespace MyEngine {
+
 void DebugCamera::Initialize() {
 	SetTranslate({0.0f, 0.0f, -50.0f});
 	SetRotate({0.0f, 0.0f, 0.0f});
@@ -75,3 +77,5 @@ void DebugCamera::Update(Camera* target) {
     // 最後に計算
     target->CalculateMatrix();
 }
+
+} // namespace MyEngine

@@ -1,6 +1,8 @@
 #pragma once
 #include <cstdint>
 
+namespace MyEngine {
+
 // 共通ルートシグネチャのパラメータスロット定義
 enum RootParameterIndex : uint32_t {
 	kRootParamMaterialOrParams = 0,    // [0] PS b0 (3Dマテリアル / スプライト色 / ポストプロセスパラメータ)
@@ -12,3 +14,5 @@ enum RootParameterIndex : uint32_t {
 	kRootParamDissolveMask = 6,        // [6] PS t2 (3Dディゾルブ用マスク)
 	kRootParamInstanceData = 7,        // [7] VS t0 (インスタンシング用StructuredBuffer)
 };
+
+} // namespace MyEngine

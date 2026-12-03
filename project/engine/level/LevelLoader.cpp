@@ -2,6 +2,8 @@
 
 #include <fstream>
 
+namespace MyEngine {
+
 std::unique_ptr<LevelData> LevelLoader::Load(const std::string& filename) {
     // 連結して古パスを得る
     const std::string fullpath = kDefaultBaseDirectory + filename + kExtension;
@@ -203,3 +205,5 @@ void LevelLoader::ParseObject(const nlohmann::json& object, LevelData* levelData
         }
     }
 }
+
+} // namespace MyEngine

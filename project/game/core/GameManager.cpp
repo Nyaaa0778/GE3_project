@@ -4,6 +4,8 @@
 #include "SceneManager.h"
 #include "CrtTransition.h"
 
+using namespace MyEngine;
+
 GameManager::GameManager() = default;
 
 GameManager::~GameManager() = default;

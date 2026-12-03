@@ -13,6 +13,8 @@
 #include "WireframeObject.h"
 #include "AudioManager.h"
 
+using namespace MyEngine;
+
 using namespace MathUtility;
 
 namespace {

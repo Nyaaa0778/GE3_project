@@ -4,6 +4,8 @@
 #include <string>
 #include <memory>
 
+namespace MyEngine {
+
 class CrtTransition {
 public:
 	enum class State {
@@ -78,3 +80,5 @@ private:
 	float turnOnYDuration_ = 0.12f;      // 垂直展開時間（秒）
 	PostProcessRenderer::PostProcessMode postModeAfter_ = PostProcessRenderer::PostProcessMode::kNormal;
 };
+
+} // namespace MyEngine

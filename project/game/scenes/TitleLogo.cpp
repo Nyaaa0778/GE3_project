@@ -13,6 +13,8 @@
 #include <algorithm>
 #include <queue>
 
+using namespace MyEngine;
+
 namespace {
 	float EaseOutQuad(float t) {
 		t = (std::max)(0.0f, (std::min)(1.0f, t));

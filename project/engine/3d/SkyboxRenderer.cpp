@@ -7,6 +7,8 @@
 
 #include <cassert>
 
+namespace MyEngine {
+
 std::unique_ptr<SkyboxRenderer> SkyboxRenderer::instance = nullptr;
 
 //================================================================================
@@ -70,3 +72,5 @@ void SkyboxRenderer::PreDraw() {
     psoCache->SetGraphicsPipelineState(commandList, pso);
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
+
+} // namespace MyEngine

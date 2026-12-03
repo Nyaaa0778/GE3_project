@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+namespace MyEngine {
+
 namespace MathUtility {
 
 	Vector3 TransformCoord(const Vector3& v, const Matrix4x4& m) {
@@ -506,3 +508,5 @@ namespace MathUtility {
 	}
 
 } // namespace MathUtility
+
+} // namespace MyEngine

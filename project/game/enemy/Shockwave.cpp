@@ -4,6 +4,8 @@
 #include "MathUtility.h"
 #include <cmath>
 
+using namespace MyEngine;
+
 Shockwave::Shockwave() = default;
 Shockwave::~Shockwave() = default;
 

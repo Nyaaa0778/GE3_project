@@ -3,6 +3,8 @@
 #include "GamePlayScene.h"
 #include "TitleScene.h"
 
+namespace MyEngine {
+
 std::unique_ptr<IScene>
 GameSceneFactory::CreateScene(const std::string& sceneName) {
 
@@ -14,3 +16,5 @@ GameSceneFactory::CreateScene(const std::string& sceneName) {
 
 	return nullptr;
 }
+
+} // namespace MyEngine

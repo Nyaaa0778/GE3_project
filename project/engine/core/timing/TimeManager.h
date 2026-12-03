@@ -3,6 +3,8 @@
 #include <chrono>
 #include <memory>
 
+namespace MyEngine {
+
 class TimeManager {
 public:
 	//================================================================================
@@ -75,3 +77,5 @@ private:
 	// 前回Updateが呼ばれた時刻
 	std::chrono::steady_clock::time_point lastUpdateTime_;
 };
+
+} // namespace MyEngine

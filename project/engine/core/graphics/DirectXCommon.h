@@ -11,6 +11,8 @@
 #include <string>
 #include <wrl.h>
 
+namespace MyEngine {
+
 class WinApp;
 
 class DirectXCommon
@@ -362,3 +364,5 @@ private:
 	/// </summary>
 	void CreateDXCCompiler();
 };
+
+} // namespace MyEngine

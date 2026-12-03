@@ -21,6 +21,8 @@
 
 #include <cassert>
 
+namespace MyEngine {
+
 using namespace StringUtility;
 using namespace Microsoft::WRL;
 
@@ -559,3 +561,5 @@ bool AudioManager::ExtractAudioData(const std::wstring& filePath, AudioData& out
 
 	return true;
 }
+
+} // namespace MyEngine

@@ -6,7 +6,9 @@
 #include "EnemyBase.h"
 
 class Player;
-class WireframeObject;
+namespace MyEngine {
+	class WireframeObject;
+}
 
 /// <summary>
 /// カウンター攻撃を行う敵
@@ -28,7 +30,7 @@ public:
 	/// <summary>
 	/// 初期化
 	/// </summary>
-	void Initialize(Object3d* model, Camera* camera, const Vector3& pos, const Player* player);
+	void Initialize(MyEngine::Object3d* model, MyEngine::Camera* camera, const MyEngine::Vector3& pos, const Player* player);
 
 	/// <summary>
 	/// 更新
@@ -58,18 +60,18 @@ public:
 	/// <summary>
 	/// カウンター発動時（プレイヤーの弾を跳ね返した瞬間）の処理
 	/// </summary>
-	void OnCounterTriggered(const Vector3& bulletPos) override;
+	void OnCounterTriggered(const MyEngine::Vector3& bulletPos) override;
 
 	/// <summary>
 	/// 跳ね返し弾・攻撃弾の発射リクエストを1件取り出す
 	/// </summary>
-	bool ConsumeCounterShotRequest(Vector3& outOrigin, float& outSpeed) override;
+	bool ConsumeCounterShotRequest(MyEngine::Vector3& outOrigin, float& outSpeed) override;
 
 	Stance GetStance() const { return stance_; }
 
 private:
 	struct ShotRequest {
-		Vector3 origin = {};
+		MyEngine::Vector3 origin = {};
 		float speed = 50.0f;
 	};
 
@@ -89,7 +91,7 @@ private:
 	void OnSpawnComplete() override;
 
 	// 現在の構えに応じた本体カラーを取得
-	Vector4 GetCurrentBodyColor() const;
+	MyEngine::Vector4 GetCurrentBodyColor() const;
 
 private:
 	const Player* player_ = nullptr;
@@ -113,13 +115,13 @@ private:
 	bool isEngaged_ = false;
 	bool isRetreating_ = false;
 	float engageTimer_ = 0.0f;
-	Vector3 hoverAnchorOffset_ = { 0.0f, 0.0f, 0.0f };
+	MyEngine::Vector3 hoverAnchorOffset_ = { 0.0f, 0.0f, 0.0f };
 	static constexpr float kEngageDistance = 55.0f; // 交戦開始距離
 	static constexpr float kHoverOffsetZ = 28.0f;   // プレイヤー前方の維持距離
 	static constexpr float kMaxEngageTime = 12.0f;  // 最大交戦時間（秒）
 
 	// 当たり判定の大きさ
-	static constexpr Vector3 kCollisionSize = { 1.6f, 1.6f, 1.6f };
+	static constexpr MyEngine::Vector3 kCollisionSize = { 1.6f, 1.6f, 1.6f };
 
 	// カウンター発動時の演出（白フラッシュ＆バウンス）
 	float reflectFlashTimer_ = 0.0f;
@@ -129,13 +131,13 @@ private:
 	std::deque<ShotRequest> shotRequests_;
 
 	// 本体＆エネルギーシールド（盾）ビジュアル（独自WireframeObjectで色変化を確実に反映）
-	std::unique_ptr<WireframeObject> bodyShell_;
-	std::unique_ptr<WireframeObject> bodyCore_;
-	std::unique_ptr<WireframeObject> shieldHex_;       // 3重六角形ハニカムバリア（半透明赤発光面＋エッジ）
-	std::unique_ptr<WireframeObject> shieldStar_;      // 逆回転する六芒星エネルギーフレーム
-	std::unique_ptr<WireframeObject> shieldOuterRing_; // 外周ノッチ付き警告アーマーリング
-	std::unique_ptr<WireframeObject> shieldPulseRing_; // 外側へ広がり続けるエネルギー波紋リング
-	std::unique_ptr<WireframeObject> shieldCross_;     // 中央のカウンター警告「×」マーク
+	std::unique_ptr<MyEngine::WireframeObject> bodyShell_;
+	std::unique_ptr<MyEngine::WireframeObject> bodyCore_;
+	std::unique_ptr<MyEngine::WireframeObject> shieldHex_;       // 3重六角形ハニカムバリア（半透明赤発光面＋エッジ）
+	std::unique_ptr<MyEngine::WireframeObject> shieldStar_;      // 逆回転する六芒星エネルギーフレーム
+	std::unique_ptr<MyEngine::WireframeObject> shieldOuterRing_; // 外周ノッチ付き警告アーマーリング
+	std::unique_ptr<MyEngine::WireframeObject> shieldPulseRing_; // 外側へ広がり続けるエネルギー波紋リング
+	std::unique_ptr<MyEngine::WireframeObject> shieldCross_;     // 中央のカウンター警告「×」マーク
 	float shieldScale_ = 1.0f;
 	float shieldRotZ_ = 0.0f;
 	float ringRotZ_ = 0.0f;

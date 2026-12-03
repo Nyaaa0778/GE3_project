@@ -16,6 +16,8 @@
 #include <algorithm>
 #include <cstdlib>
 
+using namespace MyEngine;
+
 namespace {
 	constexpr float kPi = std::numbers::pi_v<float>;
 	constexpr float kTwoPi = 2.0f * kPi;

@@ -6,6 +6,8 @@
 
 #include <Vector3.h>
 
+namespace MyEngine {
+
 class Random {
 public:
 	// 整数用min ～ max のランダムな整数を返す
@@ -22,3 +24,5 @@ private:
 	// 乱数生成エンジン（メルセンヌ・ツイスター 64bit）
 	static std::mt19937_64 randomEngine_;
 };
+
+} // namespace MyEngine

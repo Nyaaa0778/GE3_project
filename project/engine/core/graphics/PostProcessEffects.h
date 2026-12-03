@@ -5,6 +5,8 @@
 #include <string>
 #include <Vector4.h>
 
+namespace MyEngine {
+
 class PostProcessRenderer;
 
 //================================================================================
@@ -321,3 +323,5 @@ private:
 	float flashIntensity_ = 0.0f;
 	float screenCurvature_ = 0.04f;
 };
+
+} // namespace MyEngine

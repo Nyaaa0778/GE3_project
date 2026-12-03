@@ -8,6 +8,8 @@
 #include "LightManager.h"
 #include <RootParameter.h>
 
+namespace MyEngine {
+
 using namespace MathUtility;
 
 //================================================================================
@@ -158,3 +160,5 @@ void Object3d::SetEnvironmentCoefficient(float coeff) {
 void Object3d::SetLightingType(LightingType type) {
 	return model_->SetLightingType(type);
 }
+
+} // namespace MyEngine

@@ -6,6 +6,8 @@
 
 #include "LevelData.h"
 
+namespace MyEngine {
+
 class LevelLoader {
 public:
 	LevelLoader() = default;
@@ -20,3 +22,4 @@ private:
 	void ParseObject(const nlohmann::json& objectJson, LevelData* levelData);
 };
 
+} // namespace MyEngine

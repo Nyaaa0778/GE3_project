@@ -2,6 +2,8 @@
 
 #include "Camera.h"
 
+namespace MyEngine {
+
 class DebugCamera : public Camera {
 public:
 	/// <summary>
@@ -19,3 +21,5 @@ private:
 	float moveSpeed_ = 0.01f;
 	float rotateSpeed_ = 0.001f;
 };
+
+} // namespace MyEngine

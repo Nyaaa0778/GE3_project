@@ -7,9 +7,11 @@
 #include "Vector3.h"
 #include "Vector4.h"
 
-class Camera;
-class WireframeObject;
-class Sprite;
+namespace MyEngine {
+	class Camera;
+	class WireframeObject;
+	class Sprite;
+}
 
 /// <summary>
 /// ゲームオーバー演出用 サイバーUI
@@ -70,10 +72,10 @@ private:
 		char character = ' ';
 		float width = 1.0f;
 		float xOffset = 0.0f;
-		std::vector<Vector3> localVertices;
+		std::vector<MyEngine::Vector3> localVertices;
 		std::vector<std::pair<int, int>> baseEdges;
-		std::unique_ptr<WireframeObject> wireObject;
-		std::unique_ptr<WireframeObject> ghostWireObject; // グリッチ色収差用（シアンゴースト）
+		std::unique_ptr<MyEngine::WireframeObject> wireObject;
+		std::unique_ptr<MyEngine::WireframeObject> ghostWireObject; // グリッチ色収差用（シアンゴースト）
 	};
 
 	void BuildMainLetters();
@@ -86,33 +88,33 @@ private:
 	float timer_ = 0.0f;
 
 	// 背景暗幕スプライト（背景を薄暗くする）
-	std::unique_ptr<Sprite> backdropSprite_;
+	std::unique_ptr<MyEngine::Sprite> backdropSprite_;
 	float backdropAlpha_ = 0.0f;
 	static constexpr float kTargetBackdropAlpha = 0.68f;
 	static constexpr float kBackdropFadeDuration = 0.90f;
 
 	// 専用HUD正面カメラ
-	std::unique_ptr<Camera> hudCamera_;
+	std::unique_ptr<MyEngine::Camera> hudCamera_;
 
 	// メインロゴ "GAME OVER"
 	std::vector<LetterData> mainLetters_;
-	Vector3 mainPosition_ = { 0.0f, 0.35f, 0.0f };
-	Vector3 mainScale_ = { 0.70f, 0.70f, 0.70f };
+	MyEngine::Vector3 mainPosition_ = { 0.0f, 0.35f, 0.0f };
+	MyEngine::Vector3 mainScale_ = { 0.70f, 0.70f, 0.70f };
 	float mainExtrusionDepth_ = 0.22f;
 
 	// メイン外枠サイバーフレーム [  ]
-	std::unique_ptr<WireframeObject> frameObject_;
-	std::unique_ptr<WireframeObject> frameGhostObject_;
+	std::unique_ptr<MyEngine::WireframeObject> frameObject_;
+	std::unique_ptr<MyEngine::WireframeObject> frameGhostObject_;
 
 	// 上部サブタイトル "SYSTEM FAILURE // CRITICAL DAMAGE"
 	std::vector<LetterData> headerLetters_;
-	Vector3 headerPosition_ = { 0.0f, 1.25f, 0.0f };
-	Vector3 headerScale_ = { 0.28f, 0.28f, 0.28f };
+	MyEngine::Vector3 headerPosition_ = { 0.0f, 1.25f, 0.0f };
+	MyEngine::Vector3 headerScale_ = { 0.28f, 0.28f, 0.28f };
 
 	// 下部プロンプト "ENTER : RETRY    SPACE : TITLE"
 	std::vector<LetterData> promptLetters_;
-	Vector3 promptPosition_ = { 0.0f, -0.90f, 0.0f };
-	Vector3 promptScale_ = { 0.30f, 0.30f, 0.30f };
+	MyEngine::Vector3 promptPosition_ = { 0.0f, -0.90f, 0.0f };
+	MyEngine::Vector3 promptScale_ = { 0.30f, 0.30f, 0.30f };
 
 	// グリッチ演出制御パラメータ
 	bool isGlitching_ = false;
@@ -122,7 +124,7 @@ private:
 	float glitchNextInterval_ = 0.5f;
 	float currentGlitchIntensity_ = 0.0f;
 	float currentChromaticAberration_ = 0.0f;
-	Vector3 jitterOffset_ = { 0.0f, 0.0f, 0.0f };
+	MyEngine::Vector3 jitterOffset_ = { 0.0f, 0.0f, 0.0f };
 
 	// 入力要求フラグ
 	bool isRetryRequested_ = false;

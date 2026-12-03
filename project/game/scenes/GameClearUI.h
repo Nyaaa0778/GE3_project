@@ -7,9 +7,11 @@
 #include "Vector3.h"
 #include "Vector4.h"
 
-class Camera;
-class WireframeObject;
-class Sprite;
+namespace MyEngine {
+	class Camera;
+	class WireframeObject;
+	class Sprite;
+}
 
 /// <summary>
 /// ゲームクリア（リザルト）演出用 サイバーUI
@@ -65,18 +67,18 @@ private:
 		char character = ' ';
 		float width = 1.0f;
 		float xOffset = 0.0f;
-		std::vector<Vector3> localVertices;
+		std::vector<MyEngine::Vector3> localVertices;
 		std::vector<std::pair<int, int>> baseEdges;
-		std::unique_ptr<WireframeObject> wireObject;
+		std::unique_ptr<MyEngine::WireframeObject> wireObject;
 	};
 
 	// 3D立体タイトル「STAGE CLEAR」の構築
 	void Build3DTitleLetters();
 	// 小さく端正なサブラベル構築
-	void BuildSubTextLetters(const std::string& text, std::vector<LetterData>& letterList, float h, float t, float tracking, const Vector3& basePos);
+	void BuildSubTextLetters(const std::string& text, std::vector<LetterData>& letterList, float h, float t, float tracking, const MyEngine::Vector3& basePos);
 	void BuildFrame();
 	void GenerateCharMesh(char c, float w, float h, float t, LetterData& l);
-	void UpdateDigitSprites(std::vector<std::unique_ptr<Sprite>>& sprites, int value, float alpha, const Vector4& baseColor);
+	void UpdateDigitSprites(std::vector<std::unique_ptr<MyEngine::Sprite>>& sprites, int value, float alpha, const MyEngine::Vector4& baseColor);
 
 private:
 	bool isActive_ = false;
@@ -90,44 +92,44 @@ private:
 	bool isCountUpFinished_ = false;
 
 	// 全画面背景暗幕スプライト
-	std::unique_ptr<Sprite> backdropSprite_;
+	std::unique_ptr<MyEngine::Sprite> backdropSprite_;
 	float backdropAlpha_ = 0.0f;
 	static constexpr float kTargetBackdropAlpha = 0.72f;
 
 	// 専用HUD正面カメラ
-	std::unique_ptr<Camera> hudCamera_;
+	std::unique_ptr<MyEngine::Camera> hudCamera_;
 
 	// メインタイトル "STAGE CLEAR"（3D立体押し出し）
 	std::vector<LetterData> titleLetters_;
-	Vector3 titlePosition_ = { 0.0f, 1.25f, 0.0f };
-	Vector3 titleScale_ = { 0.48f, 0.48f, 0.48f };
-	Vector3 titleRotation_ = { 0.16f, -0.05f, 0.0f }; // 立体見下ろし角
+	MyEngine::Vector3 titlePosition_ = { 0.0f, 1.25f, 0.0f };
+	MyEngine::Vector3 titleScale_ = { 0.48f, 0.48f, 0.48f };
+	MyEngine::Vector3 titleRotation_ = { 0.16f, -0.05f, 0.0f }; // 立体見下ろし角
 	float extrusionDepth_ = 0.28f;
 
 	// サブラベル "SCORE"
 	std::vector<LetterData> scoreLabelLetters_;
-	Vector3 scoreLabelPosition_ = { -1.45f, 0.08f, 0.0f };
+	MyEngine::Vector3 scoreLabelPosition_ = { -1.45f, 0.08f, 0.0f };
 
 	// サブラベル "TARGETS"
 	std::vector<LetterData> targetLabelLetters_;
-	Vector3 targetLabelPosition_ = { -1.45f, -0.42f, 0.0f };
+	MyEngine::Vector3 targetLabelPosition_ = { -1.45f, -0.42f, 0.0f };
 
 	// 操作プロンプト "SPACE : TITLE"
 	std::vector<LetterData> promptLetters_;
-	Vector3 promptPosition_ = { 0.0f, -1.35f, 0.0f };
+	MyEngine::Vector3 promptPosition_ = { 0.0f, -1.35f, 0.0f };
 
 	// サイバー外枠フレーム
-	std::unique_ptr<WireframeObject> frameObject_;
+	std::unique_ptr<MyEngine::WireframeObject> frameObject_;
 
 	// 数字スプライト群（コンパクトサイズ）
 	static constexpr int kScoreDigits = 6;
 	static constexpr int kKillDigits = 3;
-	std::vector<std::unique_ptr<Sprite>> scoreDigits_;
-	std::vector<std::unique_ptr<Sprite>> killDigits_;
+	std::vector<std::unique_ptr<MyEngine::Sprite>> scoreDigits_;
+	std::vector<std::unique_ptr<MyEngine::Sprite>> killDigits_;
 
 	// 数字スプライト用スリムプレート
-	std::unique_ptr<Sprite> scorePlateSprite_;
-	std::unique_ptr<Sprite> killPlateSprite_;
+	std::unique_ptr<MyEngine::Sprite> scorePlateSprite_;
+	std::unique_ptr<MyEngine::Sprite> killPlateSprite_;
 
 	// タイトルへ戻る入力要求
 	bool isTitleRequested_ = false;

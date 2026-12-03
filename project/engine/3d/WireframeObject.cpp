@@ -10,6 +10,8 @@
 #include "MathUtility.h"
 #include <RootParameter.h>
 
+namespace MyEngine {
+
 using namespace MathUtility;
 
 WireframeObject::~WireframeObject() {
@@ -649,4 +651,4 @@ void WireframeObject::CreateCustomMesh(const std::vector<Vector4>& vertices, con
 	CreateMeshBuffers(vertices, lineIndices, fillIndices);
 }
 
-
+} // namespace MyEngine

@@ -14,6 +14,8 @@
 #include "TimeManager.h"
 #include "Random.h"
 
+using namespace MyEngine;
+
 using namespace MathUtility;
 
 namespace {

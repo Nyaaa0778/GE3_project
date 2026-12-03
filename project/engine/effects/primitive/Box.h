@@ -12,6 +12,8 @@
 #include "WorldTransform.h"
 #include "PrimitiveRenderer.h"
 
+namespace MyEngine {
+
 class Camera;
 
 class Box : public Primitive
@@ -112,3 +114,5 @@ private:
 	void CreateMesh();
 	void CreateMaterialData();
 };
+
+} // namespace MyEngine

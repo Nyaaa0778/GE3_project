@@ -4,6 +4,8 @@
 #include <Vector3.h>
 #include <Matrix4x4.h>
 
+namespace MyEngine {
+
 class Camera;
 
 // 座標変換行列データ（GPU送信用）
@@ -37,3 +39,5 @@ struct WorldTransform {
 	// ワールド座標の取得
 	Vector3 GetWorldPosition() const;
 };
+
+} // namespace MyEngine

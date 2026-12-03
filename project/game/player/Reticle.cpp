@@ -9,6 +9,8 @@
 #include <numbers>
 #include <algorithm>
 
+using namespace MyEngine;
+
 using namespace MathUtility;
 
 Reticle::Reticle() = default;

@@ -8,6 +8,8 @@
 
 #include <BlendMode.h>
 
+namespace MyEngine {
+
 class DirectXCommon;
 
 class SkyboxRenderer {
@@ -85,3 +87,5 @@ private:
 	ComPtr<IDxcBlob> vsBlob_;
 	ComPtr<IDxcBlob> psBlob_;
 };
+
+} // namespace MyEngine

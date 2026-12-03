@@ -14,6 +14,8 @@
 #include <Vector3.h>
 #include <Vector4.h>
 
+namespace MyEngine {
+
 class DirectXCommon;
 class ShaderResourceViewManager;
 class Primitive;
@@ -307,3 +309,5 @@ private:
 	/// <returns>ブレンド設定を格納したD3D12_BLEND_DESC</returns>
 	D3D12_BLEND_DESC MakeBlendDesc(BlendMode mode);
 };
+
+} // namespace MyEngine

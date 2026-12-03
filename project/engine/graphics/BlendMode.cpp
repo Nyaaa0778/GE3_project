@@ -1,5 +1,7 @@
 #include "BlendMode.h"
 
+namespace MyEngine {
+
 namespace BlendModeHelper
 {
 	D3D12_BLEND_DESC BlendModeHelper::MakeBlendDesc(BlendMode mode) {
@@ -59,3 +61,5 @@ namespace BlendModeHelper
 		return blendDesc;
 	}
 }
+
+} // namespace MyEngine

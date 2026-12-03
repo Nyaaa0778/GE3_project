@@ -28,6 +28,8 @@
 #include <filesystem>
 #include <format>
 
+namespace MyEngine {
+
 /// <summary>
 /// デバッグ用のダンプを出力
 /// </summary>
@@ -341,3 +343,5 @@ void GameFramework::EndFrame() {
 
 	TextureManager::GetInstance()->ReleaseIntermediateResources();
 }
+
+} // namespace MyEngine

@@ -10,6 +10,8 @@
 #include <imgui.h>
 #endif
 
+namespace MyEngine {
+
 using json = nlohmann::json;
 
 GlobalVariables* GlobalVariables::GetInstance() {
@@ -312,3 +314,5 @@ std::string GlobalVariables::GetStringValue(const std::string& groupName, const 
 Vector2 GlobalVariables::GetVector2Value(const std::string& groupName, const std::string& key, const Vector2& defaultValue) const { return GetValueImpl(groupName, key, defaultValue); }
 Vector3 GlobalVariables::GetVector3Value(const std::string& groupName, const std::string& key, const Vector3& defaultValue) const { return GetValueImpl(groupName, key, defaultValue); }
 Vector4 GlobalVariables::GetVector4Value(const std::string& groupName, const std::string& key, const Vector4& defaultValue) const { return GetValueImpl(groupName, key, defaultValue); }
+
+} // namespace MyEngine

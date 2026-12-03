@@ -37,6 +37,8 @@
 #include <numbers>
 #include "WinApp.h"
 
+using namespace MyEngine;
+
 using namespace MathUtility;
 
 namespace {

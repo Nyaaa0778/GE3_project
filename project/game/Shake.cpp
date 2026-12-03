@@ -1,6 +1,8 @@
 #include "Shake.h"
 #include "Random.h"
 
+using namespace MyEngine;
+
 void Shake::Start(float duration, float intensity) {
 	duration_ = duration;
 	timer_ = duration;

@@ -4,6 +4,8 @@
 #include "ShaderResourceViewManager.h"
 #include "StringUtility.h"
 
+namespace MyEngine {
+
 using namespace StringUtility;
 
 std::unique_ptr<TextureManager> TextureManager::instance = nullptr;
@@ -364,3 +366,5 @@ TextureManager::GetMetaData(const std::string& filePath) {
 	// テクスチャデータを取得してメタデータを返す
 	return it->second.metadata;
 }
+
+} // namespace MyEngine

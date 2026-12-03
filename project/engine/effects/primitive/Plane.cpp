@@ -8,6 +8,8 @@
 #include "ImGuiManager.h"
 #include "RootParameter.h"
 
+namespace MyEngine {
+
 using namespace MathUtility;
 
 void Plane::Initialize(const std::string& textureFilePath)
@@ -206,3 +208,4 @@ void Plane::DrawImGui(const char* windowName) {
 #endif
 }
 
+} // namespace MyEngine

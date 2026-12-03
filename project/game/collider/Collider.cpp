@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace MyEngine;
+
 using namespace MathUtility;
 
 namespace Collision {

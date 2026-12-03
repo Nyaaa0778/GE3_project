@@ -1,6 +1,8 @@
 #pragma once
 #include <string>
 
+namespace MyEngine {
+
 namespace StringUtility {
 	/// <summary>
 	/// std::stringからstd::wstringに変換
@@ -16,3 +18,5 @@ namespace StringUtility {
 	/// <returns></returns>
 	std::string ConvertString(const std::wstring& str);
 } // namespace StringUtility
+
+} // namespace MyEngine

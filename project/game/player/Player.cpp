@@ -27,6 +27,8 @@
 #include <numbers>
 #include <unordered_set>
 
+using namespace MyEngine;
+
 using namespace MathUtility;
 
 Player::Player() = default;

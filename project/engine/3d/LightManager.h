@@ -4,12 +4,13 @@
 #include <wrl.h>
 #include <cstdint>
 
+#include <cassert>
 #include "Vector3.h"
 #include "Vector4.h"
 
-class DirectXCommon;
+namespace MyEngine {
 
-#include <cassert>
+class DirectXCommon;
 
 //================================================================================
 // 定数
@@ -233,3 +234,5 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12Resource> lightDataBuffer_; // 定数バッファ
 	LightData* lightData_ = nullptr;                        // マップ用ポインタ
 };
+
+} // namespace MyEngine

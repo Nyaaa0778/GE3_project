@@ -15,6 +15,8 @@
 #include "imgui.h"
 #endif
 
+using namespace MyEngine;
+
 TitleScene::TitleScene() = default;
 TitleScene::~TitleScene() = default;
 

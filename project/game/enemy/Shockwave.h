@@ -6,14 +6,16 @@
 #include <Vector4.h>
 #include "WorldTransform.h"
 
-class Plane;
-class Camera;
+namespace MyEngine {
+	class Plane;
+	class Camera;
+}
 
 class Shockwave {
 private:
 	struct Ring {
-		std::unique_ptr<Plane> plane;
-		WorldTransform worldTransform = {};
+		std::unique_ptr<MyEngine::Plane> plane;
+		MyEngine::WorldTransform worldTransform = {};
 		float delay = 0.0f;     // 開始遅延（秒）
 		float elapsed = 0.0f;   // 経過時間（秒）
 		float alpha = 0.0f;
@@ -30,7 +32,7 @@ public:
 	/// </summary>
 	/// <param name="camera">カメラへのポインタ</param>
 	/// <param name="position">発生させる3D位置座標</param>
-	void Initialize(Camera* camera, const Vector3& position);
+	void Initialize(MyEngine::Camera* camera, const MyEngine::Vector3& position);
 
 	/// <summary>
 	/// 更新
@@ -48,8 +50,8 @@ public:
 	bool IsFinished() const;
 
 private:
-	Camera* camera_ = nullptr;
-	Vector3 position_ = {};
+	MyEngine::Camera* camera_ = nullptr;
+	MyEngine::Vector3 position_ = {};
 	std::vector<Ring> rings_;
 
 	// 衝撃波エフェクトの各種パラメータ設定定数

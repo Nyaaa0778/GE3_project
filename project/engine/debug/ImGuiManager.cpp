@@ -4,6 +4,8 @@
 #include "ShaderResourceViewManager.h"
 #include "WinApp.h"
 
+namespace MyEngine {
+
 //================================================================================
 // シングルトン
 //================================================================================
@@ -140,3 +142,5 @@ void ImGuiManager::Draw() {
 
 #endif
 }
+
+} // namespace MyEngine

@@ -9,6 +9,8 @@
 #include <unordered_map>
 #include <wrl.h>
 
+namespace MyEngine {
+
 class DirectXCommon;
 class ShaderResourceViewManager;
 
@@ -161,3 +163,5 @@ private:
 	// SRVインデックスの開始番号
 	static uint32_t kSRVIndexTop;
 };
+
+} // namespace MyEngine

@@ -25,12 +25,12 @@ public:
 	/// <summary>
 	/// 現在の揺れのオフセットを取得
 	/// </summary>
-	const Vector3& GetOffset() const { return offset_; }
+	const MyEngine::Vector3& GetOffset() const { return offset_; }
 
 private:
 	bool isActive_ = false;
 	float duration_ = 0.0f;
 	float timer_ = 0.0f;
 	float intensity_ = 0.0f;
-	Vector3 offset_ = {0.0f, 0.0f, 0.0f};
+	MyEngine::Vector3 offset_ = {0.0f, 0.0f, 0.0f};
 };

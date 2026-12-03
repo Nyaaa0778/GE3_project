@@ -3,6 +3,8 @@
 #include <memory>
 #include <string>
 
+namespace MyEngine {
+
 class IScene;
 class ISceneFactory;
 
@@ -71,3 +73,5 @@ private:
 private:
 	void ChangeSceneInternal();
 };
+
+} // namespace MyEngine

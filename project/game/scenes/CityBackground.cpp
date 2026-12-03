@@ -10,6 +10,8 @@
 #include <random>
 #include <algorithm>
 
+using namespace MyEngine;
+
 namespace {
 	// Catmull-Rom スプライン補間ヘルパー
 	Vector3 CatmullRomSpline(const std::vector<Vector3>& points, size_t index, float t) {

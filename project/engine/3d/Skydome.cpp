@@ -4,6 +4,8 @@
 
 #include <MyEngine.h>
 
+namespace MyEngine {
+
 void Skydome::Initialize(Object3d* model) {
 	// nullチェック
 	assert(model);
@@ -22,3 +24,5 @@ void Skydome::Draw() {
 	// モデルの描画
 	model_->Draw();
 }
+
+} // namespace MyEngine

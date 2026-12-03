@@ -8,14 +8,16 @@
 #include "WorldTransform.h"
 #include "Collider.h"
 
-class Object3d;
-class Camera;
+namespace MyEngine {
+	class Object3d;
+	class Camera;
+}
 class EnemyBase;
 
 struct PlayerBulletParam {
-	Camera* camera = nullptr;
-	Vector3 position = {};
-	Vector3 velocity = {};
+	MyEngine::Camera* camera = nullptr;
+	MyEngine::Vector3 position = {};
+	MyEngine::Vector3 velocity = {};
 	EnemyBase* target = nullptr;
 };
 
@@ -23,8 +25,8 @@ class IPlayerBullet : public Collider {
 public:
 	// コライダーの仮想関数をオーバーライド
 	void OnCollision() override;
-	Vector3 GetWorldPosition() override;
-	Vector3 GetPrevWorldPosition() override;
+	MyEngine::Vector3 GetWorldPosition() override;
+	MyEngine::Vector3 GetPrevWorldPosition() override;
 
 public:
 	IPlayerBullet() = default;
@@ -39,7 +41,7 @@ public:
 
 	void Draw();
 
-	Vector3 GetPosition() const { return worldTransform_.translation; }
+	MyEngine::Vector3 GetPosition() const { return worldTransform_.translation; }
 
 	bool IsDead() const { return isDead_; }
 
@@ -50,16 +52,16 @@ public:
 	bool IsPendingReflect() const { return isPendingReflect_; }
 
 	// 弾を赤色に変化させ、敵の攻撃としてプレイヤー方向へ跳ね返す
-	virtual void Reflect(const Vector3& reflectPos, const Vector3& targetPos, float speed = 42.0f);
+	virtual void Reflect(const MyEngine::Vector3& reflectPos, const MyEngine::Vector3& targetPos, float speed = 42.0f);
 
 	// 反射後の追尾用ターゲット座標（プレイヤーの最新位置）を更新
-	virtual void UpdateReflectTarget(const Vector3& targetPos) { (void)targetPos; }
+	virtual void UpdateReflectTarget(const MyEngine::Vector3& targetPos) { (void)targetPos; }
 
 protected:
-	std::unique_ptr<Object3d> model_;
-	WorldTransform worldTransform_;
-	Vector3 velocity_ = {};
-	Vector3 prevWorldPos_ = {};
+	std::unique_ptr<MyEngine::Object3d> model_;
+	MyEngine::WorldTransform worldTransform_;
+	MyEngine::Vector3 velocity_ = {};
+	MyEngine::Vector3 prevWorldPos_ = {};
 
 	// 消滅タイマー
 	float deathTimer_ = 0.0f;

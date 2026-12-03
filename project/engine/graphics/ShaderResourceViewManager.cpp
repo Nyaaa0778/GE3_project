@@ -3,6 +3,8 @@
 
 #include <cassert>
 
+namespace MyEngine {
+
 const uint32_t ShaderResourceViewManager::kMaxSRVCount = 512;
 
 //================================================================================
@@ -169,3 +171,5 @@ ShaderResourceViewManager::GetGPUDescriptorHandle(uint32_t index) {
 bool ShaderResourceViewManager::CanAllocate() const {
 	return !freeIndices_.empty() || (useIndexNext_ < kMaxSRVCount);
 }
+
+} // namespace MyEngine

@@ -2,6 +2,8 @@
 
 #include "ParticleManager.h"
 
+namespace MyEngine {
+
 //================================================================================
 // コンストラクタ / 更新 / 描画
 //================================================================================
@@ -49,3 +51,5 @@ void ParticleEmitter::Emit() {
 	// 「呼び出すだけの関数」（資料の意図）
 	ParticleManager::GetInstance()->Emit(groupName_, transform_->translation, count_);
 }
+
+} // namespace MyEngine

@@ -7,9 +7,11 @@
 #include "Vector3.h"
 #include "Vector4.h"
 
-class Camera;
-class WireframeObject;
-class Sprite;
+namespace MyEngine {
+	class Camera;
+	class WireframeObject;
+	class Sprite;
+}
 
 /// <summary>
 /// タイトルシーン用 サイバーパンク・ベクターテキストロゴ「CYBERAIL」
@@ -24,7 +26,7 @@ public:
 	/// 初期化
 	/// </summary>
 	/// <param name="customCamera">指定があればそのカメラを使用。nullptrなら専用HUD正面カメラを自動作成</param>
-	void Initialize(Camera* customCamera = nullptr);
+	void Initialize(MyEngine::Camera* customCamera = nullptr);
 
 	/// <summary>
 	/// 更新
@@ -44,20 +46,20 @@ public:
 	/// <summary>
 	/// 表示位置（3D空間座標）の設定 / 取得
 	/// </summary>
-	void SetPosition(const Vector3& position);
-	const Vector3& GetPosition() const { return rootPosition_; }
+	void SetPosition(const MyEngine::Vector3& position);
+	const MyEngine::Vector3& GetPosition() const { return rootPosition_; }
 
 	/// <summary>
 	/// スケールの設定 / 取得
 	/// </summary>
-	void SetScale(const Vector3& scale);
-	const Vector3& GetScale() const { return rootScale_; }
+	void SetScale(const MyEngine::Vector3& scale);
+	const MyEngine::Vector3& GetScale() const { return rootScale_; }
 
 	/// <summary>
 	/// 回転角度の設定 / 取得（立体パース・見下ろし角）
 	/// </summary>
-	void SetRotation(const Vector3& rotation);
-	const Vector3& GetRotation() const { return rootRotation_; }
+	void SetRotation(const MyEngine::Vector3& rotation);
+	const MyEngine::Vector3& GetRotation() const { return rootRotation_; }
 
 	/// <summary>
 	/// 浮遊（ホバー・レビテーション）の有効/無効
@@ -78,8 +80,8 @@ public:
 	float GetBackdropAlpha() const { return backdropAlpha_; }
 
 	// サブテキスト位置設定 / 取得
-	void SetPromptPosition(const Vector3& position);
-	const Vector3& GetPromptPosition() const { return promptPosition_; }
+	void SetPromptPosition(const MyEngine::Vector3& position);
+	const MyEngine::Vector3& GetPromptPosition() const { return promptPosition_; }
 
 	// 全文字（メイン＋サブプロンプト）の形成完了フラグ
 	bool IsAllBuilt() const { return isAllBuilt_; }
@@ -99,15 +101,15 @@ private:
 		char character = ' ';
 		float width = 1.0f;
 		float xOffset = 0.0f;
-		std::vector<Vector3> localVertices;
+		std::vector<MyEngine::Vector3> localVertices;
 		std::vector<std::pair<int, int>> baseEdges;
 		std::vector<EdgeGrowth> edgeGrowths;
-		std::unique_ptr<WireframeObject> wireObject;
+		std::unique_ptr<MyEngine::WireframeObject> wireObject;
 
 		float startDelay = 0.0f;
 		bool isComplete = false;
 		float flashTimer = 0.0f;
-		Vector4 baseColor = {0.0f, 0.90f, 1.0f, 1.0f}; // ネオンシアン
+		MyEngine::Vector4 baseColor = {0.0f, 0.90f, 1.0f, 1.0f}; // ネオンシアン
 	};
 
 	void BuildLetterMeshes();
@@ -121,25 +123,25 @@ private:
 
 private:
 	// 専用HUD正面カメラ（外部カメラが指定されない場合に使用）
-	std::unique_ptr<Camera> hudCamera_;
-	Camera* activeCamera_ = nullptr;
+	std::unique_ptr<MyEngine::Camera> hudCamera_;
+	MyEngine::Camera* activeCamera_ = nullptr;
 
 	// 背面遮蔽プレート（背景都市の線を減衰させて文字を浮き立たせる）
-	std::unique_ptr<Sprite> backdropSprite_;
+	std::unique_ptr<MyEngine::Sprite> backdropSprite_;
 	bool enableBackdrop_ = true;
 	float backdropAlpha_ = 0.88f;
 
 	// 外枠のサイバー装飾フレーム用ワイヤーオブジェクト（ブラケット [ ] や上下ライン）
-	std::unique_ptr<WireframeObject> frameObject_;
+	std::unique_ptr<MyEngine::WireframeObject> frameObject_;
 
 	// メインロゴ「CYBERAIL」の文字データ
 	std::vector<LetterData> letters_;
 
 	// サブプロンプト「PRESS SPACE TO START」の文字データと装飾
 	std::vector<LetterData> promptLetters_;
-	std::unique_ptr<Sprite> promptBackdrop_;
-	std::unique_ptr<WireframeObject> promptFrameObject_;
-	Vector3 promptPosition_ = {0.0f, -0.55f, 0.0f};
+	std::unique_ptr<MyEngine::Sprite> promptBackdrop_;
+	std::unique_ptr<MyEngine::WireframeObject> promptFrameObject_;
+	MyEngine::Vector3 promptPosition_ = {0.0f, -0.55f, 0.0f};
 	float promptAnimTime_ = 0.0f;
 	bool isPromptBuilt_ = false;
 	float promptBlinkTimer_ = 0.0f;
@@ -150,9 +152,9 @@ private:
 	float pulseTimer_ = 0.0f;
 
 	// 全体の配置（画面上寄りに上品なサイズで配置）
-	Vector3 rootPosition_ = {0.0f, 1.25f, 0.0f};
-	Vector3 rootScale_ = {0.68f, 0.68f, 0.68f};
-	Vector3 rootRotation_ = {0.16f, -0.06f, 0.0f}; // 奥行きを感じさせる微小チルト角 (見下ろし＋斜め)
+	MyEngine::Vector3 rootPosition_ = {0.0f, 1.25f, 0.0f};
+	MyEngine::Vector3 rootScale_ = {0.68f, 0.68f, 0.68f};
+	MyEngine::Vector3 rootRotation_ = {0.16f, -0.06f, 0.0f}; // 奥行きを感じさせる微小チルト角 (見下ろし＋斜め)
 	bool enableHover_ = true;                       // 浮遊アニメーション
 	float extrusionDepth_ = 0.28f;                  // 立体押し出しの奥行き厚み
 };

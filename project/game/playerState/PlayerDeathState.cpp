@@ -2,6 +2,8 @@
 
 #include "Player.h"
 
+using namespace MyEngine;
+
 void PlayerDeathState::Enter(Player* player) {
 	// 演出用変数の初期化
 	dissolveThreshold_ = 0.0f;

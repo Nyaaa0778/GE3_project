@@ -14,6 +14,8 @@
 #include <string>
 #include <wrl.h>
 
+namespace MyEngine {
+
 class Sprite {
 public:
 	//================================================================================
@@ -231,3 +233,5 @@ private:
 		return {size_.x * scale_.x, size_.y * scale_.y};
 	}
 };
+
+} // namespace MyEngine

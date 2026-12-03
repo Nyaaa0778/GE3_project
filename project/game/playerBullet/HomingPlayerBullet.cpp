@@ -10,6 +10,8 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace MyEngine;
+
 using namespace MathUtility;
 
 namespace {

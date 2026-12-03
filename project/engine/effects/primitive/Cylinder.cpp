@@ -13,6 +13,8 @@
 #define M_PI 3.14159265358979323846f
 #endif
 
+namespace MyEngine {
+
 using namespace MathUtility;
 
 void Cylinder::Initialize(const std::string& textureFilePath)
@@ -227,3 +229,5 @@ void Cylinder::DrawImGui(const char* windowName)
 	ImGui::End();
 #endif
 }
+
+} // namespace MyEngine

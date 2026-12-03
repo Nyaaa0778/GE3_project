@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cmath>
 
+namespace MyEngine {
+
 using namespace MathUtility;
 
 //================================================================================
@@ -65,3 +67,5 @@ void LightManager::Finalize() {
 		lightData_ = nullptr;
 	}
 }
+
+} // namespace MyEngine

@@ -5,6 +5,8 @@
 #include <cassert>
 #include <d3d12.h>
 
+namespace MyEngine {
+
 std::unique_ptr<PrimitiveRenderer> PrimitiveRenderer::instance = nullptr;
 
 PrimitiveRenderer* PrimitiveRenderer::GetInstance() {
@@ -61,3 +63,4 @@ void PrimitiveRenderer::SetSharedGeometry(const std::string& name, const SharedG
 	sharedGeometries_[name] = geometry;
 }
 
+} // namespace MyEngine

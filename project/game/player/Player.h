@@ -14,11 +14,13 @@
 #include "NormalPlayerBullet.h"
 #include "HomingPlayerBullet.h"
 
-class Object3d;
-class Camera;
-class Primitive;
-class Sprite;
-class WireframeObject;
+namespace MyEngine {
+	class Object3d;
+	class Camera;
+	class Primitive;
+	class Sprite;
+	class WireframeObject;
+}
 
 class LockOn;
 class IPlayerState;
@@ -31,7 +33,7 @@ public:
 	Player();
 	~Player();
 
-	void Initialize(const Vector3& InitialPos, Object3d* model, Camera* camera);
+	void Initialize(const MyEngine::Vector3& InitialPos, MyEngine::Object3d* model, MyEngine::Camera* camera);
 	
 	void Update(const std::list<EnemyBase*>& enemies);
 	
@@ -42,7 +44,7 @@ public:
 
 	// コライダーの仮想関数をオーバーライド
 	void OnCollision() override;
-	Vector3 GetWorldPosition() override;
+	MyEngine::Vector3 GetWorldPosition() override;
 
 	/// <summary>
 	/// ステートチェンジ
@@ -50,15 +52,15 @@ public:
 	void ChangeState(std::unique_ptr<IPlayerState> newState);
 
 public:
-	const WorldTransform* GetWorldTransform() const { return &worldTransform_; }
-	WorldTransform* GetWorldTransform() { return &worldTransform_; }
+	const MyEngine::WorldTransform* GetWorldTransform() const { return &worldTransform_; }
+	MyEngine::WorldTransform* GetWorldTransform() { return &worldTransform_; }
 
-	const Matrix4x4& GetReticleMatWorld() const { return reticle_->GetMatWorld(); }
-	Vector2 GetReticle2DPosition() const { return reticle_->Get2DPosition(); }
+	const MyEngine::Matrix4x4& GetReticleMatWorld() const { return reticle_->GetMatWorld(); }
+	MyEngine::Vector2 GetReticle2DPosition() const { return reticle_->Get2DPosition(); }
 	bool GetIsReticleHit() const { return isReticleHit_; }
 	Reticle* GetReticle() const { return reticle_.get(); }
 
-	void SetParent(const WorldTransform* parent) { worldTransform_.parent = parent; }
+	void SetParent(const MyEngine::WorldTransform* parent) { worldTransform_.parent = parent; }
 
 	//ロックオンをセット
 	void SetLockOn(LockOn* lockOn) { lockOn_ = lockOn; }
@@ -110,13 +112,13 @@ private:
 	// ------------------------------------
 	
 	// モデル
-	Object3d* model_ = nullptr;
+	MyEngine::Object3d* model_ = nullptr;
 
 	// トランスフォーム
-	WorldTransform worldTransform_;
+	MyEngine::WorldTransform worldTransform_;
 
 	// 3Dレティクルのワールド座標 - 自機のワールド座標
-	Vector3 reticleWorldPos = {};
+	MyEngine::Vector3 reticleWorldPos = {};
 
 	// 現在のステート
 	std::unique_ptr<IPlayerState> currentState_;
@@ -141,7 +143,7 @@ public:
 	bool IsAlive() const { return isAlive_; }
 
 	// 当たり判定の大きさ
-	static constexpr Vector3 kCollisionSize = {1.0f, 1.0f, 1.0f};
+	static constexpr MyEngine::Vector3 kCollisionSize = {1.0f, 1.0f, 1.0f};
 
 	// ディゾルブ時間（秒）
 	static constexpr float kDissolveDuration = 1.5f;
@@ -166,7 +168,7 @@ public:
 	// カメラ
 	// ------------------------------------
 
-	Camera* camera_ = nullptr;
+	MyEngine::Camera* camera_ = nullptr;
 
 	// ------------------------------------
 	// 弾
@@ -174,12 +176,12 @@ public:
 
 	std::list<IPlayerBullet*> bullets_;
 
-	ObjectPool<NormalPlayerBullet> normalBulletPool_;
-	ObjectPool<HomingPlayerBullet> homingBulletPool_;
+	MyEngine::ObjectPool<NormalPlayerBullet> normalBulletPool_;
+	MyEngine::ObjectPool<HomingPlayerBullet> homingBulletPool_;
 
 	static constexpr size_t kMaxBullets = 50;
 
-	Vector3 bulletVelocity_ = {0.0f, 0.0f, 0.0f};
+	MyEngine::Vector3 bulletVelocity_ = {0.0f, 0.0f, 0.0f};
 	float bulletSpeed_ = 7.0f;
 
 	float cooldownDuration_ = 0.1f;
@@ -201,7 +203,7 @@ public:
 	void ApplyGlobalVariables();
 
 	// 前フレームのワールド座標（速度計算用）
-	Vector3 prevWorldPos_ = { 0.0f, 0.0f, 0.0f };
+	MyEngine::Vector3 prevWorldPos_ = { 0.0f, 0.0f, 0.0f };
 
 private:
 
@@ -229,34 +231,34 @@ private:
 
 	// 幾何学多面体パーツ（数式描画プレイヤー）
 	// 外殻：正二十面体 (Icosahedron)
-	std::unique_ptr<WireframeObject> outerShell_;
+	std::unique_ptr<MyEngine::WireframeObject> outerShell_;
 	// 中間層：正十二面体 (Dodecahedron)
-	std::unique_ptr<WireframeObject> middleShell_;
+	std::unique_ptr<MyEngine::WireframeObject> middleShell_;
 	// ジャイロリング
-	std::unique_ptr<WireframeObject> gyroRingX_;
-	std::unique_ptr<WireframeObject> gyroRingY_;
+	std::unique_ptr<MyEngine::WireframeObject> gyroRingX_;
+	std::unique_ptr<MyEngine::WireframeObject> gyroRingY_;
 	// 内側中心核（高輝度当たり判定ビーコン）
-	std::unique_ptr<WireframeObject> centerCore_;
+	std::unique_ptr<MyEngine::WireframeObject> centerCore_;
 	// 内側偏心公転光核：シアン光
-	std::unique_ptr<WireframeObject> cyanCore_;
+	std::unique_ptr<MyEngine::WireframeObject> cyanCore_;
 	// 内側偏心公転光核：マゼンタ光
-	std::unique_ptr<WireframeObject> magentaCore_;
+	std::unique_ptr<MyEngine::WireframeObject> magentaCore_;
 	// 前方幾何学ポインター（進行方向・照準用）
-	std::unique_ptr<WireframeObject> forwardPointer_;
+	std::unique_ptr<MyEngine::WireframeObject> forwardPointer_;
 
 	// 各パーツの回転・アニメーション用パラメータ
-	Vector3 outerRotation_ = {0.0f, 0.0f, 0.0f};
-	Vector3 middleRotation_ = {0.0f, 0.0f, 0.0f};
-	Vector3 gyroRotationX_ = {0.0f, 0.0f, 0.0f};
-	Vector3 gyroRotationY_ = {0.0f, 0.0f, 0.0f};
-	Vector3 centerCoreRotation_ = {0.0f, 0.0f, 0.0f};
+	MyEngine::Vector3 outerRotation_ = {0.0f, 0.0f, 0.0f};
+	MyEngine::Vector3 middleRotation_ = {0.0f, 0.0f, 0.0f};
+	MyEngine::Vector3 gyroRotationX_ = {0.0f, 0.0f, 0.0f};
+	MyEngine::Vector3 gyroRotationY_ = {0.0f, 0.0f, 0.0f};
+	MyEngine::Vector3 centerCoreRotation_ = {0.0f, 0.0f, 0.0f};
 
 	// 操作追従バンク・ティルト角
-	Vector3 currentTilt_ = {0.0f, 0.0f, 0.0f};
-	Vector3 targetTilt_ = {0.0f, 0.0f, 0.0f};
+	MyEngine::Vector3 currentTilt_ = {0.0f, 0.0f, 0.0f};
+	MyEngine::Vector3 targetTilt_ = {0.0f, 0.0f, 0.0f};
 
 	// 移動入力・スラスター＆ダッシュエフェクト用パラメータ
-	Vector3 lastMoveInput_ = { 0.0f, 0.0f, 0.0f };
+	MyEngine::Vector3 lastMoveInput_ = { 0.0f, 0.0f, 0.0f };
 	float moveInputLength_ = 0.0f;
 	float dashTimer_ = 0.0f;
 	bool isDashing_ = false;

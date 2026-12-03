@@ -5,16 +5,18 @@
 #include "IScene.h"
 #include "Transform.h"
 
-class Object3d;
-class Sprite;
-class ParticleEmitter;
-class Camera;
-class DebugCamera;
-class Skybox;
+namespace MyEngine {
+	class Object3d;
+	class Sprite;
+	class ParticleEmitter;
+	class Camera;
+	class DebugCamera;
+	class Skybox;
+}
 class CityBackground;
 class TitleLogo;
 
-class TitleScene : public IScene {
+class TitleScene : public MyEngine::IScene {
 public:
 	TitleScene();
 	~TitleScene();
@@ -35,31 +37,31 @@ private:
 	std::unique_ptr<TitleLogo> titleLogo_;
 
 	// スプライト
-	std::unique_ptr<Sprite> backgroundSprite_;
-	std::unique_ptr<Sprite> sprite_;
+	std::unique_ptr<MyEngine::Sprite> backgroundSprite_;
+	std::unique_ptr<MyEngine::Sprite> sprite_;
 
 	// 音声
 	uint32_t bgm_ = 0;
 	uint32_t se_ = 0;
 
 	// パーティクル
-	std::unique_ptr<ParticleEmitter> emitter_;
-	Transform particleTransform_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 10.0f}};
+	std::unique_ptr<MyEngine::ParticleEmitter> emitter_;
+	MyEngine::Transform particleTransform_ = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 10.0f}};
 	
 	// カメラ
-	std::unique_ptr<Camera> camera_;
-	std::unique_ptr<DebugCamera> debugCamera_;
+	std::unique_ptr<MyEngine::Camera> camera_;
+	std::unique_ptr<MyEngine::DebugCamera> debugCamera_;
 	bool useDebugCamera_ = false;
 
 	// 俯瞰オービットカメラ設定
 	bool enableOrbitCamera_ = true;
-	Vector3 orbitCenter_ = {0.0f, 4.0f, 50.0f}; // 周回中心点（サイバーシティの交差点/ストリート）
+	MyEngine::Vector3 orbitCenter_ = {0.0f, 4.0f, 50.0f}; // 周回中心点（サイバーシティの交差点/ストリート）
 	float orbitRadius_ = 105.0f;                  // 周回半径
 	float orbitHeight_ = 80.0f;                  // 中心からの高さオフセット (俯瞰)
 	float orbitSpeed_ = 0.08f;                   // 周回速度 (ラジアン/秒)
 	float orbitAngle_ = 0.0f;                    // 現在の周回角度
 
-	std::unique_ptr<Skybox> skybox_;
+	std::unique_ptr<MyEngine::Skybox> skybox_;
 
 private:
 	void UpdateOrbitCamera();

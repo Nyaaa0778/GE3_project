@@ -10,6 +10,8 @@
 
 #include <memory>
 
+namespace MyEngine {
+
 class DirectXCommon;
 class ShaderResourceViewManager;
 
@@ -85,3 +87,5 @@ private:
 	// SrvManagerのポインタ
 	ShaderResourceViewManager* srvManager_ = nullptr;
 };
+
+} // namespace MyEngine

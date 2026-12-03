@@ -1,5 +1,7 @@
 #include "Random.h"
 
+namespace MyEngine {
+
 // 静的メンバ変数の実体を定義
 std::mt19937_64 Random::randomEngine_(std::random_device {}());
 
@@ -28,3 +30,5 @@ Vector3 Random::RangeVector3(const Vector3& min, const Vector3& max) {
 	return Vector3(RangeFloat(min.x, max.x), RangeFloat(min.y, max.y),
 		RangeFloat(min.z, max.z));
 }
+
+} // namespace MyEngine

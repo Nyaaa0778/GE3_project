@@ -3,7 +3,9 @@
 #include "EnemyBase.h"
 
 class Player;
-class WireframeObject;
+namespace MyEngine {
+	class WireframeObject;
+}
 
 class RusherEnemy : public EnemyBase {
 private:
@@ -22,7 +24,7 @@ public:
 	/// <summary>
 	/// 初期化
 	/// </summary>
-	void Initialize(Object3d* model, Camera* camera, const Vector3& pos, const Player* player);
+	void Initialize(MyEngine::Object3d* model, MyEngine::Camera* camera, const MyEngine::Vector3& pos, const Player* player);
 
 	/// <summary>
 	/// 更新
@@ -64,10 +66,10 @@ private:
 	static constexpr float kRushRange = 15.0f;
 
 	// 突進方向
-	Vector3 rushDirection_ = {};
+	MyEngine::Vector3 rushDirection_ = {};
 
 	// 当たり判定の大きさ
-	static constexpr Vector3 kCollisionSize = {1.0f, 1.0f, 1.0f};
+	static constexpr MyEngine::Vector3 kCollisionSize = {1.0f, 1.0f, 1.0f};
 
 	// 突進タイマー
 	float rushTimer_ = 0.0f;
@@ -82,8 +84,8 @@ private:
 	void DrawSpawningBody(float materializeProgress) override;
 	void OnSpawnComplete() override;
 
-	std::unique_ptr<WireframeObject> subFrame_;
-	std::unique_ptr<WireframeObject> orbitRing_;
+	std::unique_ptr<MyEngine::WireframeObject> subFrame_;
+	std::unique_ptr<MyEngine::WireframeObject> orbitRing_;
 	float visualTime_ = 0.0f;
 };
 

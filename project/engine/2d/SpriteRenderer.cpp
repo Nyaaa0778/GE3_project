@@ -3,6 +3,8 @@
 #include "DirectXCommon.h"
 #include "PipelineStateCache.h"
 
+namespace MyEngine {
+
 //================================================================================
 // シングルトン
 //================================================================================
@@ -68,3 +70,5 @@ void SpriteRenderer::SetupCommonRenderState(BlendMode blendMode) {
 	dxCommon_->GetCommandList()->IASetPrimitiveTopology(
 		D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
+
+} // namespace MyEngine

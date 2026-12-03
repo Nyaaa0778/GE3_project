@@ -4,6 +4,8 @@
 #include <memory>
 #include <string>
 
+namespace MyEngine {
+
 class Model;
 
 class ModelManager {
@@ -79,3 +81,5 @@ private:
 	// モデルデータの配列
 	std::map<std::string, std::unique_ptr<Model>> models_;
 };
+
+} // namespace MyEngine

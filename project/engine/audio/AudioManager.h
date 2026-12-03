@@ -9,6 +9,8 @@
 
 #include <xaudio2.h>
 
+namespace MyEngine {
+
 
 //================================================================================
 // 列挙型 / 構造体
@@ -242,3 +244,5 @@ private:
 	IXAudio2SubmixVoice* bgmSubmixVoice_ = nullptr;// BGM
 	IXAudio2SubmixVoice* seSubmixVoice_ = nullptr; // SE
 };
+
+} // namespace MyEngine

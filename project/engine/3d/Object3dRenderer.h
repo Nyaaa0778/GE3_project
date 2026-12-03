@@ -7,6 +7,8 @@
 
 #include <BlendMode.h>
 
+namespace MyEngine {
+
 class DirectXCommon;
 class Camera;
 
@@ -114,3 +116,5 @@ private:
 	ComPtr<IDxcBlob> vsBlob_;
 	ComPtr<IDxcBlob> psBlob_;
 };
+
+} // namespace MyEngine

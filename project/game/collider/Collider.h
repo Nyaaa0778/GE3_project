@@ -15,7 +15,7 @@ struct Sphere {
 
 // AABB形状データ
 struct AABB {
-	Vector3 size = { 1.0f, 1.0f, 1.0f };
+	MyEngine::Vector3 size = { 1.0f, 1.0f, 1.0f };
 };
 
 class Collider {
@@ -25,9 +25,9 @@ public:
 	// 衝突時のコールバック
 	virtual void OnCollision() = 0;
 	// ワールド座標を取得
-	virtual Vector3 GetWorldPosition() = 0;
+	virtual MyEngine::Vector3 GetWorldPosition() = 0;
 	// 前フレームのワールド座標を取得
-	virtual Vector3 GetPrevWorldPosition() { return GetWorldPosition(); }
+	virtual MyEngine::Vector3 GetPrevWorldPosition() { return GetWorldPosition(); }
 
 public:
 	// 形状タイプのゲッター・セッター
@@ -43,8 +43,8 @@ public:
 	void SetAABB(const AABB& aabb) { aabb_ = aabb; }
 
 	// AABBの最小・最大座標を取得（GetWorldPosition()を中心とする）
-	Vector3 GetAABBMin();
-	Vector3 GetAABBMax();
+	MyEngine::Vector3 GetAABBMin();
+	MyEngine::Vector3 GetAABBMax();
 private:
 	// 形状タイプ
 	ColliderShape shape_ = ColliderShape::kSphere;
@@ -59,12 +59,12 @@ namespace Collision {
 	bool CheckCollision(Collider* c1, Collider* c2);
 
 	// 各組み合わせの衝突判定（純粋な形状と位置による判定）
-	bool CheckCollision(const Sphere& s1, const Vector3& pos1, const Sphere& s2, const Vector3& pos2);
-	bool CheckCollision(const AABB& a1, const Vector3& pos1, const AABB& a2, const Vector3& pos2);
-	bool CheckCollision(const AABB& aabb, const Vector3& aabbPos, const Sphere& sphere, const Vector3& spherePos);
+	bool CheckCollision(const Sphere& s1, const MyEngine::Vector3& pos1, const Sphere& s2, const MyEngine::Vector3& pos2);
+	bool CheckCollision(const AABB& a1, const MyEngine::Vector3& pos1, const AABB& a2, const MyEngine::Vector3& pos2);
+	bool CheckCollision(const AABB& aabb, const MyEngine::Vector3& aabbPos, const Sphere& sphere, const MyEngine::Vector3& spherePos);
 
 	// 順序違いをオーバーロードで吸収
-	inline bool CheckCollision(const Sphere& sphere, const Vector3& spherePos, const AABB& aabb, const Vector3& aabbPos) {
+	inline bool CheckCollision(const Sphere& sphere, const MyEngine::Vector3& spherePos, const AABB& aabb, const MyEngine::Vector3& aabbPos) {
 		return CheckCollision(aabb, aabbPos, sphere, spherePos);
 	}
 }

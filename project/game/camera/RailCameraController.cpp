@@ -14,6 +14,8 @@
 #include "DirectXCommon.h"
 #include "Input.h"
 
+using namespace MyEngine;
+
 using namespace MathUtility;
 
 namespace {

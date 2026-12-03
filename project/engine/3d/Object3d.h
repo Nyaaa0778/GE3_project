@@ -8,14 +8,14 @@
 #include <Vector3.h>
 #include <Vector4.h>
 #include <BlendMode.h>
-
-struct ModelData;
-
 #include <d3d12.h>
 #include <string>
 #include <wrl.h>
-
 #include "LightingType.h"
+
+namespace MyEngine {
+
+struct ModelData;
 
 class Model;
 class Camera;
@@ -180,3 +180,5 @@ private:
 	std::string dissolveMaskTexturePath_ = "";
 
 };
+
+} // namespace MyEngine

@@ -3,6 +3,8 @@
 #include <Windows.h>  
 #include <stringapiset.h>
 
+namespace MyEngine {
+
 namespace StringUtility {
 	/// <summary>
 	/// std::stringからstd::wstringに変換
@@ -48,3 +50,5 @@ namespace StringUtility {
 		return result;
 	}
 } // namespace StringUtility
+
+} // namespace MyEngine

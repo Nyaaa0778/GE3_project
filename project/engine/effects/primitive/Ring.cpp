@@ -9,6 +9,8 @@
 #include "RootParameter.h"
 #include <cmath>
 
+namespace MyEngine {
+
 using namespace MathUtility;
 
 void Ring::Initialize(const std::string& textureFilePath)
@@ -280,3 +282,5 @@ void Ring::DrawImGui(const char* windowName) {
 	ImGui::End();
 #endif
 }
+
+} // namespace MyEngine

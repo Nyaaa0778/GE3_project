@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <memory>
 
+namespace MyEngine {
+
 class WinApp {
 public:
 	//================================================================================
@@ -124,3 +126,5 @@ private:
 	static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam,
 		LPARAM lparam);
 };
+
+} // namespace MyEngine

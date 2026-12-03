@@ -3,6 +3,8 @@
 #include "TextureManager.h"
 #include <cassert>
 
+namespace MyEngine {
+
 //================================================================================
 // 1. NormalEffect
 //================================================================================
@@ -224,3 +226,5 @@ void CrtTransitionEffect::PreDraw() {
 		paramsData_->screenCurvature = screenCurvature_;
 	}
 }
+
+} // namespace MyEngine

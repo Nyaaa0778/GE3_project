@@ -7,6 +7,8 @@
 #include <RootParameter.h>
 #include <cassert>
 
+namespace MyEngine {
+
 std::unique_ptr<PostProcessRenderer> PostProcessRenderer::instance = nullptr;
 
 PostProcessRenderer* PostProcessRenderer::GetInstance() {
@@ -282,3 +284,5 @@ Vector4 PostProcessRenderer::GetVignetteColor() const {
 	}
 	return {0.0f, 0.0f, 0.0f, 1.0f};
 }
+
+} // namespace MyEngine

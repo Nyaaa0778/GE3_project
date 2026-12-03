@@ -12,6 +12,8 @@
 #include <cassert>
 #include <numbers>
 
+namespace MyEngine {
+
 using namespace MathUtility;
 
 std::unique_ptr<ParticleManager> ParticleManager::instance = nullptr;
@@ -650,3 +652,5 @@ D3D12_BLEND_DESC ParticleManager::MakeBlendDesc(BlendMode mode)
 
 	return blendDesc;
 }
+
+} // namespace MyEngine

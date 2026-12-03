@@ -4,9 +4,11 @@
 
 #include "GameFramework.h"
 
-class ISceneFactory;
+namespace MyEngine {
+	class ISceneFactory;
+}
 
-class GameManager : public GameFramework {
+class GameManager : public MyEngine::GameFramework {
 public:
 	/// <summary>
 	/// コンストラクタ
@@ -28,7 +30,7 @@ public:
 
 private:
 	// シーンファクトリー
-	std::unique_ptr<ISceneFactory> sceneFactory_ = nullptr;
+	std::unique_ptr<MyEngine::ISceneFactory> sceneFactory_ = nullptr;
 
 private:
 	// ゲーム終了フラグ

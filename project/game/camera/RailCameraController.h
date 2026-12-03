@@ -9,24 +9,26 @@
 
 #include "WorldTransform.h"
 
-class Camera;
+namespace MyEngine {
+	class Camera;
+}
 
 class RailCameraController {
 public:
 	RailCameraController();
 	~RailCameraController();
-	void Initialize(Camera* camera, const std::vector<Vector3>& initialPoints, const std::string& levelFilename);
+	void Initialize(MyEngine::Camera* camera, const std::vector<MyEngine::Vector3>& initialPoints, const std::string& levelFilename);
 
 	void Update(bool activeController = true);
 
 	void DrawDebugSpline();
 
 public:
-	const WorldTransform* GetWorldTransform() const { return &worldTransform_; }
-	WorldTransform* GetWorldTransform() { return &worldTransform_; }
+	const MyEngine::WorldTransform* GetWorldTransform() const { return &worldTransform_; }
+	MyEngine::WorldTransform* GetWorldTransform() { return &worldTransform_; }
 
-	const std::vector<Vector3>& GetControlPoints() const { return controlPoints_; }
-	void SetControlPoints(const std::vector<Vector3>& points) { controlPoints_ = points; }
+	const std::vector<MyEngine::Vector3>& GetControlPoints() const { return controlPoints_; }
+	void SetControlPoints(const std::vector<MyEngine::Vector3>& points) { controlPoints_ = points; }
 
 	bool GetIsLoop() const { return isLoop_; }
 	void SetIsLoop(bool isLoop) { isLoop_ = isLoop; }
@@ -41,20 +43,20 @@ public:
 	void SetSpeed(float speed) { speed_ = speed; }
 
 	// レール末尾の進行方向接線ベクトル（正規化済み）
-	Vector3 GetEndTangent() const;
+	MyEngine::Vector3 GetEndTangent() const;
 
 	// 自機の前方オフセットを考慮したゴール目標位置の算出
-	Vector3 CalculateGoalPosition(float playerDistance = 20.0f) const;
+	MyEngine::Vector3 CalculateGoalPosition(float playerDistance = 20.0f) const;
 
 private:
 	// スプライン計算用のヘルパー
-	Vector3 EvaluateSpline(const std::vector<Vector3>& points, float time) const;
-	Vector3 EvaluateSplineTangent(const std::vector<Vector3>& points, float time) const;
-	Vector3 CatmullRomSpline(const std::vector<Vector3>& points, size_t index, float t) const;
-	Vector3 CatmullRomTangent(const std::vector<Vector3>& points, size_t index, float t) const;
+	MyEngine::Vector3 EvaluateSpline(const std::vector<MyEngine::Vector3>& points, float time) const;
+	MyEngine::Vector3 EvaluateSplineTangent(const std::vector<MyEngine::Vector3>& points, float time) const;
+	MyEngine::Vector3 CatmullRomSpline(const std::vector<MyEngine::Vector3>& points, size_t index, float t) const;
+	MyEngine::Vector3 CatmullRomTangent(const std::vector<MyEngine::Vector3>& points, size_t index, float t) const;
 
 	// スクリーン投影ヘルパー
-	bool WorldToScreen(const Vector3& worldPos, Vector2& outScreen) const;
+	bool WorldToScreen(const MyEngine::Vector3& worldPos, MyEngine::Vector2& outScreen) const;
 
 	// 現在のスプライン位置・向きをトランスフォームに反映し、必要に応じてカメラを同期
 	void ApplySplineTransform(bool syncCamera);
@@ -62,13 +64,13 @@ private:
 
 private:
 	// ワールド変換データ
-	WorldTransform worldTransform_;
+	MyEngine::WorldTransform worldTransform_;
 
 	// カメラ	
-	Camera* camera_ = nullptr;
+	MyEngine::Camera* camera_ = nullptr;
 
 	// スプラインデータ
-	std::vector<Vector3> controlPoints_;
+	std::vector<MyEngine::Vector3> controlPoints_;
 	float splineTime_ = 0.0f;
 	bool isPlaying_ = true;
 	float speed_ = 0.32f;
@@ -80,6 +82,6 @@ private:
 	int selectedPointIndex_ = -1;
 	int draggedPointIndex_ = -1;
 	bool isRightMouseDown_ = false;
-	Vector2 rightMouseClickPos_;
+	MyEngine::Vector2 rightMouseClickPos_;
 };
 

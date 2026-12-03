@@ -2,6 +2,8 @@
 
 #include "Model.h"
 
+namespace MyEngine {
+
 std::unique_ptr<ModelManager> ModelManager::instance = nullptr;
 
 //================================================================================
@@ -73,3 +75,5 @@ Model* ModelManager::FindModel(const std::string& modelName) {
 	// ファイル名一致なし
 	return nullptr;
 }
+
+} // namespace MyEngine

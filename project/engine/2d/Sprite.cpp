@@ -7,6 +7,8 @@
 #include "WinApp.h"
 #include <RootParameter.h>
 
+namespace MyEngine {
+
 using namespace MathUtility;
 
 //================================================================================
@@ -258,3 +260,5 @@ void Sprite::SetTextureLeftTop(const Vector2& textureLeftTop) {
 void Sprite::SetTextureSize(const Vector2& textureSize) {
 	textureSize_ = textureSize;
 }
+
+} // namespace MyEngine

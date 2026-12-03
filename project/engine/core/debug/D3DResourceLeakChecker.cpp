@@ -4,6 +4,8 @@
 #include<d3d12.h>
 #include<dxgi1_6.h>
 
+namespace MyEngine {
+
 D3DResourceLeakChecker::~D3DResourceLeakChecker() {
 	ComPtr<IDXGIDebug1> debug;
 
@@ -13,3 +15,5 @@ D3DResourceLeakChecker::~D3DResourceLeakChecker() {
 		debug->ReportLiveObjects(DXGI_DEBUG_D3D12, DXGI_DEBUG_RLO_ALL);
 	}
 }
+
+} // namespace MyEngine

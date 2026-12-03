@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <numbers>
 
+using namespace MyEngine;
+
 using namespace MathUtility;
 
 namespace {

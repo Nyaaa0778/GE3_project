@@ -3,6 +3,8 @@
 #include <cmath>
 #include <numbers>
 
+namespace MyEngine {
+
 using namespace std;
 using namespace std::numbers;
 
@@ -329,3 +331,5 @@ float Easing::EaseInOutBounce(float t) {
 		return (1.0f + EaseOutBounce(2.0f * t - 1.0f)) / 2.0f;
 	}
 }
+
+} // namespace MyEngine

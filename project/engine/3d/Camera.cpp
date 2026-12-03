@@ -3,6 +3,8 @@
 #include "MathUtility.h"
 #include "DirectXCommon.h"
 
+namespace MyEngine {
+
 using namespace MathUtility;
 
 Camera::Camera()
@@ -66,3 +68,5 @@ void Camera::UpdateViewProjection() {
 		cameraData_->worldPosition = { matWorld.m[3][0], matWorld.m[3][1], matWorld.m[3][2] };
 	}
 }
+
+} // namespace MyEngine

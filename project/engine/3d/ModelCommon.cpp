@@ -2,6 +2,8 @@
 
 #include "DirectXCommon.h"
 
+namespace MyEngine {
+
 //================================================================================
 // シングルトン
 //================================================================================
@@ -31,3 +33,5 @@ void ModelCommon::Finalize() { instance.reset(); }
 /// </summary>
 /// <param name="dxCommon">DirectXCommonのポインタ</param>
 void ModelCommon::Initialize(DirectXCommon* dxCommon) { dxCommon_ = dxCommon; }
+
+} // namespace MyEngine

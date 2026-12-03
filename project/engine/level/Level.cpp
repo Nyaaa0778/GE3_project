@@ -3,6 +3,8 @@
 #include "LightManager.h"
 #include <algorithm>
 
+namespace MyEngine {
+
 void Level::Initialize(LevelData* levelData, Camera* camera) {
 	if (!levelData) {
 		return;
@@ -110,3 +112,4 @@ std::vector<LevelData::SpawnerData> Level::GetSpawners(const std::string& entity
 	return result;
 }
 
+} // namespace MyEngine

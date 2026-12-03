@@ -5,6 +5,8 @@
 
 #include "D3DResourceLeakChecker.h"
 
+namespace MyEngine {
+
 class Camera;
 
 class GameFramework {
@@ -68,3 +70,5 @@ private:
 	// ゲーム終了フラグ
 	bool endRequest_ = false;
 };
+
+} // namespace MyEngine

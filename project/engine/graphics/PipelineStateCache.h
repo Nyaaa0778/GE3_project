@@ -11,6 +11,8 @@
 #include <BlendMode.h>
 #include <RootParameter.h>
 
+namespace MyEngine {
+
 class DirectXCommon;
 
 // 頂点入力レイアウトの種類
@@ -131,3 +133,5 @@ private:
 private:
 	void CreateCommonRootSignature();
 };
+
+} // namespace MyEngine

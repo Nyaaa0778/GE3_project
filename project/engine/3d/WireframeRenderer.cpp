@@ -6,6 +6,8 @@
 #include <cassert>
 #include <d3d12.h>
 
+namespace MyEngine {
+
 //================================================================================
 // シングルトン
 //================================================================================
@@ -108,3 +110,5 @@ void WireframeRenderer::SetupSolidFillRenderState(bool depthEnable, BlendMode bl
 	dxCommon_->GetCommandList()->IASetPrimitiveTopology(
 		D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
+
+} // namespace MyEngine

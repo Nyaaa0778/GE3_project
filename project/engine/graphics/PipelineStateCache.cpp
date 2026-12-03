@@ -4,6 +4,8 @@
 
 #include "DirectXCommon.h"
 
+namespace MyEngine {
+
 //================================================================================
 // シングルトン
 //================================================================================
@@ -276,3 +278,5 @@ void PipelineStateCache::ResetCommandListState() {
 	currentBoundPso_ = nullptr;
 	currentBoundRootSig_ = nullptr;
 }
+
+} // namespace MyEngine

@@ -10,6 +10,8 @@
 #include "PlayerIdleState.h"
 #include "PlayerDeathState.h"
 
+using namespace MyEngine;
+
 void PlayerMoveState::Enter(Player* player) {
 }
 

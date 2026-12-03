@@ -15,6 +15,8 @@
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxcompiler.lib")
 
+namespace MyEngine {
+
 using namespace Logger;
 using namespace StringUtility;
 
@@ -864,3 +866,5 @@ DirectXCommon::UploadTextureData(const ComPtr<ID3D12Resource>& texture,
 
 	return intermediateResource;
 }
+
+} // namespace MyEngine

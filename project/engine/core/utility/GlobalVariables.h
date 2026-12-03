@@ -9,6 +9,8 @@
 #include "Vector3.h"
 #include "Vector4.h"
 
+namespace MyEngine {
+
 /// <summary>
 /// 調整パラメータをグループ別JSONファイルとして外部管理し、
 /// ImGuiからリアルタイム編集・保存・再読み込みを行う基盤クラス
@@ -118,3 +120,5 @@ private:
 	// ImGuiステータス表示用
 	std::string statusMessage_;
 };
+
+} // namespace MyEngine

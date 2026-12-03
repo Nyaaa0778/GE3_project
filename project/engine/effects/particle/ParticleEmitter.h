@@ -3,6 +3,8 @@
 #include <Transform.h>
 #include <string>
 
+namespace MyEngine {
+
 class ParticleEmitter {
 public:
 	//================================================================================
@@ -52,3 +54,5 @@ private:
 	// パーティクルの大きさ
 	Vector3 particleScale = {1.0f, 1.0f, 1.0f};
 };
+
+} // namespace MyEngine

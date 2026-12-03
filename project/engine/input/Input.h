@@ -9,6 +9,8 @@
 #include <memory>
 #include <wrl.h>
 
+namespace MyEngine {
+
 class WinApp;
 
 class Input {
@@ -272,3 +274,5 @@ private:
 	// 振動時間
 	float shakeTimer_ = 0;
 };
+
+} // namespace MyEngine

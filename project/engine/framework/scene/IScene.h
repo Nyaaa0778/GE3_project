@@ -1,5 +1,7 @@
 #pragma once
 
+namespace MyEngine {
+
 class SceneManager;
 
 class IScene {
@@ -23,3 +25,5 @@ protected:
 	// シーンマネージャ
 	SceneManager* sceneManager_ = nullptr;
 };
+
+} // namespace MyEngine

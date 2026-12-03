@@ -5,6 +5,8 @@
 #include <Vector2.h>
 #include <Vector3.h>
 
+namespace MyEngine {
+
 namespace MathUtility {
 
 	//================================================================================
@@ -254,3 +256,5 @@ namespace MathUtility {
 	/// <param name="maxDepth">最大深度（通常は1.0f）</param>
 	Matrix4x4 MakeViewportMatrix(float left, float top, float width, float height, float minDepth, float maxDepth);
 } // namespace MathUtility
+
+} // namespace MyEngine

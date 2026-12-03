@@ -5,6 +5,8 @@
 #include <MyEngine.h>
 #include <MathUtility.h>
 
+using namespace MyEngine;
+
 using namespace MathUtility;
 
 namespace {

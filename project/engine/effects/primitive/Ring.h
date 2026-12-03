@@ -12,6 +12,8 @@
 #include "Transform.h"
 #include "PrimitiveRenderer.h"
 
+namespace MyEngine {
+
 class Camera;
 
 enum class RingUVDirection {
@@ -128,3 +130,5 @@ private:
 	void CreateTransformationMatrixData();
 	void CreateMesh(); // CreateMesh()の代わりに動的生成を行う関数
 };
+
+} // namespace MyEngine

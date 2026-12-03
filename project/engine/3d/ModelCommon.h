@@ -2,6 +2,8 @@
 
 #include <memory>
 
+namespace MyEngine {
+
 class DirectXCommon;
 
 class ModelCommon {
@@ -70,3 +72,5 @@ private:
 	//================================================================================
 	DirectXCommon* dxCommon_ = nullptr;
 };
+
+} // namespace MyEngine

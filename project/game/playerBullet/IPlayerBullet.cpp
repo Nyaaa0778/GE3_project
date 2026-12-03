@@ -8,6 +8,8 @@
 #include <numbers>
 #include "ParticleManager.h"
 
+using namespace MyEngine;
+
 using namespace MathUtility;
 
 void IPlayerBullet::Draw() {

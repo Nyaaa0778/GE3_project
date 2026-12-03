@@ -5,8 +5,10 @@
 #include "WorldTransform.h"
 #include "Collider.h"
 
-class Camera;
-class WireframeObject;
+namespace MyEngine {
+	class Camera;
+	class WireframeObject;
+}
 
 /// <summary>
 /// カウンター敵によって跳ね返された敵弾
@@ -23,7 +25,7 @@ public:
 	/// <param name="startPos">発射（反射）座標</param>
 	/// <param name="targetPos">目標座標（プレイヤー位置など）</param>
 	/// <param name="speed">弾速（m/s）</param>
-	void Initialize(Camera* camera, const Vector3& startPos, const Vector3& targetPos, float speed = 55.0f);
+	void Initialize(MyEngine::Camera* camera, const MyEngine::Vector3& startPos, const MyEngine::Vector3& targetPos, float speed = 55.0f);
 
 	/// <summary>
 	/// 更新
@@ -37,19 +39,19 @@ public:
 
 	// コライダーの仮想関数をオーバーライド
 	void OnCollision() override;
-	Vector3 GetWorldPosition() override;
-	Vector3 GetPrevWorldPosition() override;
+	MyEngine::Vector3 GetWorldPosition() override;
+	MyEngine::Vector3 GetPrevWorldPosition() override;
 
 	bool IsDead() const { return isDead_; }
 
 private:
-	WorldTransform worldTransform_;
-	Vector3 velocity_ = { 0.0f, 0.0f, -1.0f };
-	Vector3 prevWorldPos_ = {};
+	MyEngine::WorldTransform worldTransform_;
+	MyEngine::Vector3 velocity_ = { 0.0f, 0.0f, -1.0f };
+	MyEngine::Vector3 prevWorldPos_ = {};
 
 	// 見た目用ワイヤーフレーム（回転する危険な赤コア＆リング）
-	std::unique_ptr<WireframeObject> coreWireframe_;
-	std::unique_ptr<WireframeObject> ringWireframe_;
+	std::unique_ptr<MyEngine::WireframeObject> coreWireframe_;
+	std::unique_ptr<MyEngine::WireframeObject> ringWireframe_;
 
 	float lifeTimer_ = 0.0f;
 	static constexpr float kLifeTime = 3.5f;

@@ -5,6 +5,8 @@
 
 #include <Vector3.h>
 
+namespace MyEngine {
+
 struct LevelData {
 	struct ObjectData {
 		std::string filename;
@@ -37,3 +39,5 @@ struct LevelData {
 	std::vector<LightData> lights;
 	std::vector<Vector3> railSpline;
 };
+
+} // namespace MyEngine

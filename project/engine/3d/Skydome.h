@@ -2,6 +2,8 @@
 
 #include "WorldTransform.h"
 
+namespace MyEngine {
+
 class Object3d;
 
 class Skydome {
@@ -17,3 +19,4 @@ private:
 	Object3d* model_ = nullptr;
 };
 
+} // namespace MyEngine

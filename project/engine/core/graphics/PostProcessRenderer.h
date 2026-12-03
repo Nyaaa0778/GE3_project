@@ -11,6 +11,8 @@
 #include <array>
 #include "IPostProcessEffect.h"
 
+namespace MyEngine {
+
 class DirectXCommon;
 
 class PostProcessRenderer
@@ -160,3 +162,5 @@ private:
 
 	std::vector<PostProcessMode> activeModes_;
 };
+
+} // namespace MyEngine

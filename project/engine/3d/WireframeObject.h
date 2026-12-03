@@ -8,6 +8,8 @@
 #include <WorldTransform.h>
 #include <BlendMode.h>
 
+namespace MyEngine {
+
 class Camera;
 class WireframeRenderer;
 
@@ -178,3 +180,4 @@ private:
 						   const std::vector<uint32_t>& fillIndices = {});
 };
 
+} // namespace MyEngine

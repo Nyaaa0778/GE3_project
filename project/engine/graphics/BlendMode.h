@@ -2,6 +2,8 @@
 
 #include <d3d12.h>
 
+namespace MyEngine {
+
 //================================================================================
 // Blend Mode
 //================================================================================
@@ -19,3 +21,5 @@ enum class BlendMode {
 namespace BlendModeHelper {
 	D3D12_BLEND_DESC MakeBlendDesc(BlendMode mode);
 }
+
+} // namespace MyEngine

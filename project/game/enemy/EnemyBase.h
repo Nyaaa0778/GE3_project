@@ -7,9 +7,11 @@
 #include "WorldTransform.h"
 #include "Collider.h"
 
-class Object3d;
-class Camera;
-class WireframeObject;
+namespace MyEngine {
+	class Object3d;
+	class Camera;
+	class WireframeObject;
+}
 
 class EnemyBase : public Collider {
 public:
@@ -24,17 +26,17 @@ public:
 	EnemyBase();
 	virtual ~EnemyBase();
 
-	virtual void Initialize(Object3d* model, Camera* camera, const Vector3& pos);
+	virtual void Initialize(MyEngine::Object3d* model, MyEngine::Camera* camera, const MyEngine::Vector3& pos);
 	virtual void Update();
 	virtual void Draw();
 
 	// コライダーの仮想関数をオーバーライド
 	virtual void OnCollision() override;
-	virtual Vector3 GetWorldPosition() override;
+	virtual MyEngine::Vector3 GetWorldPosition() override;
 
 public:
-	const WorldTransform& GetWorldTransform() const { return worldTransform_; }
-	WorldTransform& GetWorldTransform() { return worldTransform_; }
+	const MyEngine::WorldTransform& GetWorldTransform() const { return worldTransform_; }
+	MyEngine::WorldTransform& GetWorldTransform() { return worldTransform_; }
 
 	// 状態確認
 	bool IsSpawning() const { return state_ == EnemyState::kSpawning; }
@@ -62,10 +64,10 @@ public:
 	virtual bool IsCountering() const { return false; }
 
 	// カウンター発動時のリアクション（弾が跳ね返されたときに呼ばれる）
-	virtual void OnCounterTriggered(const Vector3& bulletPos) { (void)bulletPos; }
+	virtual void OnCounterTriggered(const MyEngine::Vector3& bulletPos) { (void)bulletPos; }
 
 	// 跳ね返し弾・攻撃弾の生成リクエストを1件取り出す（あれば true を返し outOrigin / outSpeed に格納）
-	virtual bool ConsumeCounterShotRequest(Vector3& outOrigin, float& outSpeed) {
+	virtual bool ConsumeCounterShotRequest(MyEngine::Vector3& outOrigin, float& outSpeed) {
 		(void)outOrigin;
 		(void)outSpeed;
 		return false;
@@ -85,17 +87,17 @@ protected:
 
 protected:
 	// ワールド変換データ
-	WorldTransform worldTransform_;
+	MyEngine::WorldTransform worldTransform_;
 
 	// モデル（互換性維持用・描画はワイヤーフレームを使用）
-	Object3d* model_ = nullptr;
+	MyEngine::Object3d* model_ = nullptr;
 
 	// 本体ワイヤーフレーム（黒面塗りつぶし＋ネオンエッジ）
-	std::unique_ptr<WireframeObject> wireframeBody_;
-	Vector4 wireframeColor_ = { 1.0f, 0.25f, 0.35f, 1.0f };
+	std::unique_ptr<MyEngine::WireframeObject> wireframeBody_;
+	MyEngine::Vector4 wireframeColor_ = { 1.0f, 0.25f, 0.35f, 1.0f };
 
 	// カメラ
-	Camera* camera_ = nullptr;
+	MyEngine::Camera* camera_ = nullptr;
 
 	// 状態
 	EnemyState state_ = EnemyState::kSpawning;
@@ -110,16 +112,16 @@ protected:
 	static constexpr float kSpawnWarningDuration = 0.55f;     // 警告マーカー表示時間（秒）
 	static constexpr float kSpawnMaterializeDuration = 0.50f; // 徐々に敵が生成される時間（秒）
 
-	std::unique_ptr<WireframeObject> warningTriangle_;    // 警告トライアングル枠＋半透明赤塗りつぶし
-	std::unique_ptr<WireframeObject> warningExclamation_; // 中央の警告「！」マーク
-	std::unique_ptr<WireframeObject> warningRing_;        // 外周の収束ターゲットリング
+	std::unique_ptr<MyEngine::WireframeObject> warningTriangle_;    // 警告トライアングル枠＋半透明赤塗りつぶし
+	std::unique_ptr<MyEngine::WireframeObject> warningExclamation_; // 中央の警告「！」マーク
+	std::unique_ptr<MyEngine::WireframeObject> warningRing_;        // 外周の収束ターゲットリング
 	bool isWarningVisible_ = false;
 
 	// 死亡演出用
 	float deathTimer_ = 0.0f;
 	static constexpr float kDeathDuration = 0.35f;
-	Vector3 deathBasePos_ = {};
-	Vector3 baseScale_ = {1.0f, 1.0f, 1.0f};
+	MyEngine::Vector3 deathBasePos_ = {};
+	MyEngine::Vector3 baseScale_ = {1.0f, 1.0f, 1.0f};
 	int glitchFrameCount_ = 0;
 };
 

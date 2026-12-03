@@ -7,6 +7,8 @@
 #include "ParticleManager.h"
 #include "TimeManager.h"
 
+using namespace MyEngine;
+
 using namespace MathUtility;
 
 namespace {

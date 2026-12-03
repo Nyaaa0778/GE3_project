@@ -8,6 +8,8 @@
 #include "ImGuiManager.h"
 #include "RootParameter.h"
 
+namespace MyEngine {
+
 using namespace MathUtility;
 
 void Box::Initialize(const std::string& textureFilePath)
@@ -219,3 +221,5 @@ void Box::DrawImGui(const char* windowName)
 	ImGui::End();
 #endif
 }
+
+} // namespace MyEngine

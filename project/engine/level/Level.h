@@ -7,6 +7,8 @@
 #include "LevelData.h"
 #include "Object3d.h"
 
+namespace MyEngine {
+
 class Camera;
 
 class Level {
@@ -57,3 +59,5 @@ private:
 	// ライトデータ
 	std::vector<LevelData::LightData> lights_;
 };
+
+} // namespace MyEngine

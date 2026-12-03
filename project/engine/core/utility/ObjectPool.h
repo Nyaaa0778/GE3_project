@@ -3,6 +3,8 @@
 #include <vector>
 #include <cassert>
 
+namespace MyEngine {
+
 template <typename T>
 class ObjectPool {
 public:
@@ -74,3 +76,5 @@ private:
     std::vector<T> pool_;          // 実体を連続したメモリに確保
     std::vector<T*> freeList_;     // 空いているオブジェクトへのポインタ配列
 };
+
+} // namespace MyEngine

@@ -13,6 +13,8 @@
 //#include <assimp/scene.h>
 #include <assimp/postprocess.h>
 
+namespace MyEngine {
+
 using namespace MathUtility;
 
 /// <summary>
@@ -236,3 +238,5 @@ void Model::CreateMaterialData() {
 	materialData_->dissolveEdgeColor = Vector4(1.0f, 0.5f, 0.0f, 1.0f);
 	materialData_->isDissolveEnabled = 0;
 }
+
+} // namespace MyEngine

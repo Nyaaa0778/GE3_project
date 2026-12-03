@@ -9,13 +9,17 @@
 #include <vector>
 #include <list>
 
-class Object3d;
-class Camera;
-class DebugCamera;
+namespace MyEngine {
+	class Object3d;
+	class Camera;
+	class DebugCamera;
+}
 class RailCameraController;
 class Player;
-class Level;
-class Skydome;
+namespace MyEngine {
+	class Level;
+	class Skydome;
+}
 class EnemyBase;
 class CounterBullet;
 class Collider;
@@ -23,14 +27,16 @@ class Shockwave;
 class Shake;
 class LockOn;
 class Goal;
-class Sprite;
+namespace MyEngine {
+	class Sprite;
+}
 class CityBackground;
 class GameOverUI;
 class GameClearUI;
 class HomingAmmoUI;
 enum class DroneFlightPattern;
 
-class GamePlayScene : public IScene {
+class GamePlayScene : public MyEngine::IScene {
 public:
 	enum class Phase {
 		kLeady,    // スタート準備
@@ -57,7 +63,7 @@ private:
 	// レベル
 	// ------------------------------------
 
-	std::unique_ptr<Level> level_;
+	std::unique_ptr<MyEngine::Level> level_;
 
 	// ------------------------------------
 	// 自機
@@ -65,7 +71,7 @@ private:
 
 	std::unique_ptr<Player> player_;
 	// モデル
-	std::unique_ptr<Object3d> playerModel_;
+	std::unique_ptr<MyEngine::Object3d> playerModel_;
 
 	// ------------------------------------
 	// ロックオン
@@ -77,38 +83,38 @@ private:
 	// カメラ
 	// ------------------------------------
 
-	std::unique_ptr<Camera> camera_;
+	std::unique_ptr<MyEngine::Camera> camera_;
 
 	// レールカメラ
 	std::unique_ptr<RailCameraController> railCamera_;
 
 	// デバッグカメラ
-	std::unique_ptr<DebugCamera> debugCamera_;
+	std::unique_ptr<MyEngine::DebugCamera> debugCamera_;
 	bool useDebugCamera_ = false;
 
 	// ------------------------------------
 	// 背景 (黒スプライト & サイバー都市)
 	// ------------------------------------
-	std::unique_ptr<Sprite> backgroundSprite_;
+	std::unique_ptr<MyEngine::Sprite> backgroundSprite_;
 	std::unique_ptr<CityBackground> cityBackground_;
 
 	// ------------------------------------
 	// 天球
 	// ------------------------------------
 
-	std::unique_ptr<Skydome> skydome_;
+	std::unique_ptr<MyEngine::Skydome> skydome_;
 
 	// モデル
-	std::unique_ptr<Object3d> skydomeModel_;
+	std::unique_ptr<MyEngine::Object3d> skydomeModel_;
 
 	// ------------------------------------
 	// 敵
 	// ------------------------------------
 
-	std::unique_ptr<Object3d> enemyModel_;
+	std::unique_ptr<MyEngine::Object3d> enemyModel_;
 	std::list<std::unique_ptr<EnemyBase>> enemies_;
 	std::list<std::unique_ptr<CounterBullet>> counterBullets_;
-	std::vector<LevelData::SpawnerData> pendingEnemies_;
+	std::vector<MyEngine::LevelData::SpawnerData> pendingEnemies_;
 
 	// ------------------------------------
 	// エフェクト
@@ -129,8 +135,8 @@ private:
 	bool isGoalReached_ = false;
 	ClearStep clearStep_ = ClearStep::kHitStop;
 	float clearStepTimer_ = 0.0f;
-	Vector3 clearImpactCamPos_ = {};
-	Vector3 clearForwardDir_ = { 0.0f, 0.0f, 1.0f };
+	MyEngine::Vector3 clearImpactCamPos_ = {};
+	MyEngine::Vector3 clearForwardDir_ = { 0.0f, 0.0f, 1.0f };
 	uint32_t gateShatterSeHandle_ = 0;
 	static constexpr float kGoalAppearDistance = 95.0f;     // ホログラムゲートが出現開始する自機との距離（メートル）
 	static constexpr float kClearHitStopDuration = 0.30f;   // 激突時のスローモーション（ヒットストップ）時間（秒）
@@ -141,7 +147,7 @@ private:
 	// ------------------------------------
 
 	// プレイヤーのHP
-	std::unique_ptr<Sprite> uiPlayerHp_;
+	std::unique_ptr<MyEngine::Sprite> uiPlayerHp_;
 
 	// ホーミング弾残弾 & リチャージUI
 	std::unique_ptr<HomingAmmoUI> homingAmmoUI_;
@@ -152,12 +158,12 @@ private:
 
 	// スコアUI
 	static constexpr int kMaxScoreDigits = 5;
-	std::vector<std::unique_ptr<Sprite>> uiScoreDigits_;
+	std::vector<std::unique_ptr<MyEngine::Sprite>> uiScoreDigits_;
 
 	// ------------------------------------
 	// フェードアウト
 	// ------------------------------------
-	std::unique_ptr<Sprite> fadeSprite_;
+	std::unique_ptr<MyEngine::Sprite> fadeSprite_;
 	float fadeAlpha_ = 0.0f;
 	float gameOverWaitTimer_ = 0.0f;
 	float clearWaitTimer_ = 0.0f;
@@ -193,9 +199,9 @@ private:
 	float playerMaterializeTimer_ = 0.0f; // プレイヤー出現・形成タイマー
 	float playerMaterializeDuration_ = 1.4f; // プレイヤー形成時間（秒）
 	static constexpr float kPlayerMaterializePostWait = 0.25f; // 形成完了後の余韻待機時間（秒）
-	Vector3 introStartOffset_ = { 65.0f, 55.0f, 45.0f }; // ゴールからのオフセット（ゴール斜め右上空から全景を俯瞰）
-	Vector3 introSideOffset_ = { 80.0f, 40.0f, 20.0f };  // ステージ中央横の旋回オフセット
-	Vector3 introApproachOffset_ = { 35.0f, 15.0f, -25.0f }; // スタート後方アプローチオフセット
+	MyEngine::Vector3 introStartOffset_ = { 65.0f, 55.0f, 45.0f }; // ゴールからのオフセット（ゴール斜め右上空から全景を俯瞰）
+	MyEngine::Vector3 introSideOffset_ = { 80.0f, 40.0f, 20.0f };  // ステージ中央横の旋回オフセット
+	MyEngine::Vector3 introApproachOffset_ = { 35.0f, 15.0f, -25.0f }; // スタート後方アプローチオフセット
 	float introStartFov_ = 0.65f; // 開始時FOV（広角）
 	float introEndFov_ = 0.45f;   // 通常時FOV
 	bool playerMaterializedEffectTriggered_ = false; // 形成完了エフェクト発生済みフラグ
@@ -210,10 +216,10 @@ private:
 	void ApplyGlobalVariables();
 
 	// ドローン編隊の生成
-	void SpawnDroneFormation(const Vector3& basePos, DroneFlightPattern pattern, int count = 4);
+	void SpawnDroneFormation(const MyEngine::Vector3& basePos, DroneFlightPattern pattern, int count = 4);
 
 	// 敵スポーナーデータから敵を生成
-	void SpawnEnemyFromSpawner(const LevelData::SpawnerData& spawner);
+	void SpawnEnemyFromSpawner(const MyEngine::LevelData::SpawnerData& spawner);
 
 	// 共通サイバーバースト演出（全方位光粒子＋デジタルグリッチボックス＋シェイク）
 	struct CyberBurstEffectParam {
@@ -221,20 +227,20 @@ private:
 		float circleMinSpeed = 2.0f;
 		float circleSpeedRange = 2.5f;
 		float circlePitchRange = 1.4f;
-		std::vector<Vector4> circleColors;
+		std::vector<MyEngine::Vector4> circleColors;
 		float circleScale = 0.12f;
 		float circleLife = 0.40f;
 
 		int boxCount = 4;
 		float boxSpeedRange = 4.0f;
-		Vector4 boxColor = { 1.0f, 1.0f, 1.0f, 0.85f };
+		MyEngine::Vector4 boxColor = { 1.0f, 1.0f, 1.0f, 0.85f };
 		float boxScale = 0.12f;
 		float boxLife = 0.35f;
 
 		float shakeDuration = 0.10f;
 		float shakeMagnitude = 0.10f;
 	};
-	void EmitCyberBurstEffect(const Vector3& origin, const CyberBurstEffectParam& param);
+	void EmitCyberBurstEffect(const MyEngine::Vector3& origin, const CyberBurstEffectParam& param);
 
 	// 全ての衝突判定をチェック
 	void CheckAllCollisions();

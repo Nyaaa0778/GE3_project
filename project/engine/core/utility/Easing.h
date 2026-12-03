@@ -1,5 +1,7 @@
 #pragma once
 
+namespace MyEngine {
+
 namespace Easing {
 
 	/// <summary>
@@ -152,3 +154,5 @@ namespace Easing {
 	/// </summary>
 	float EaseInOutBounce(float t);
 };
+
+} // namespace MyEngine

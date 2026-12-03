@@ -5,6 +5,8 @@
 #include <d3d12.h>
 #include <wrl.h>
 
+namespace MyEngine {
+
 class Camera {
 public:
 	//================================================================================
@@ -114,3 +116,5 @@ public:
 	void SetFarClip(float farClip) { farClip_ = farClip; }
 	float GetFarClip() const { return farClip_; }
 };
+
+} // namespace MyEngine

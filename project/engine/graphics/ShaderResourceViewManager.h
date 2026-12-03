@@ -6,6 +6,8 @@
 #include <vector>
 #include <wrl.h>
 
+namespace MyEngine {
+
 class ShaderResourceViewManager {
 public:
 	//================================================================================
@@ -163,3 +165,5 @@ private:
 	// 解放されたインデックスの再利用用リスト
 	std::vector<uint32_t> freeIndices_;
 };
+
+} // namespace MyEngine

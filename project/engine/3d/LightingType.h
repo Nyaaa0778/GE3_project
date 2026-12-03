@@ -1,5 +1,7 @@
 #pragma once
 
+namespace MyEngine {
+
 // ライトの種類
 enum class LightingType {
 	kNone,         // 0: ライティングなし
@@ -8,3 +10,5 @@ enum class LightingType {
 	kPhong,        // 3: フォン
 	kBlinnPhong,   // 4: ブリン・フォン
 };
+
+} // namespace MyEngine

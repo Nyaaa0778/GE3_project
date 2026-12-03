@@ -13,6 +13,8 @@
 #include "LightingType.h"
 #include <assimp/scene.h>
 
+namespace MyEngine {
+
 class ModelCommon;
 
 class Model {
@@ -193,3 +195,5 @@ private:
 	/// </summary>
 	void CreateMaterialData();
 };
+
+} // namespace MyEngine

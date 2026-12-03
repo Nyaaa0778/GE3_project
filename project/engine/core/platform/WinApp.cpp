@@ -29,6 +29,8 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd,
 
 #endif
 
+namespace MyEngine {
+
 //================================================================================
 // シングルトン
 //================================================================================
@@ -149,3 +151,5 @@ LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam,
 	// 標準のメッセージ処理を行う
 	return DefWindowProc(hwnd, msg, wparam, lparam);
 }
+
+} // namespace MyEngine

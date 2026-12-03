@@ -8,6 +8,8 @@
 #include "Vector4.h"
 #include "PrimitiveRenderer.h"
 
+namespace MyEngine {
+
 class Camera;
 struct WorldTransform;
 
@@ -54,3 +56,5 @@ public:
 	virtual const D3D12_INDEX_BUFFER_VIEW& GetIndexBufferView() const = 0;
 	virtual uint32_t GetIndexCount() const = 0;
 };
+
+} // namespace MyEngine

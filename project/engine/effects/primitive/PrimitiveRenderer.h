@@ -9,6 +9,8 @@
 
 #include "BlendMode.h"
 
+namespace MyEngine {
+
 class DirectXCommon;
 
 class PrimitiveRenderer {
@@ -36,7 +38,7 @@ public:
 	// Blend Mode
 	//================================================================================
 
-	using BlendMode = ::BlendMode;
+	using BlendMode = MyEngine::BlendMode;
 
 	//================================================================================
 	// 共有ジオメトリ (Flyweightパターン用)
@@ -81,3 +83,5 @@ private:
 	ComPtr<IDxcBlob> vsBlob_;
 	ComPtr<IDxcBlob> psBlob_;
 };
+
+} // namespace MyEngine

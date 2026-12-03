@@ -6,6 +6,8 @@
 #include <cassert>
 #include <d3d12.h>
 
+namespace MyEngine {
+
 //================================================================================
 // シングルトン
 //================================================================================
@@ -75,3 +77,5 @@ void Object3dRenderer::SetupCommonRenderState(BlendMode blendMode) {
 	dxCommon_->GetCommandList()->IASetPrimitiveTopology(
 		D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
+
+} // namespace MyEngine

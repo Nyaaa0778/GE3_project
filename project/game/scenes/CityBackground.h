@@ -5,8 +5,10 @@
 #include "Vector3.h"
 #include "Vector4.h"
 
-class Camera;
-class WireframeObject;
+namespace MyEngine {
+	class Camera;
+	class WireframeObject;
+}
 
 /// <summary>
 /// サイバーパンク風ワイヤーフレーム背景都市
@@ -27,7 +29,7 @@ public:
 	/// <param name="gridLength">地面グリッドの長さ</param>
 	/// <param name="fogNear">奥のフェード開始距離</param>
 	/// <param name="fogFar">奥のフェード完全消滅距離</param>
-	void Initialize(Camera* camera, float minZ = 4.0f, float maxZ = 320.0f, int numBuildingsPerSide = 65, float roadHalfWidth = 20.0f, float gridLength = 200.0f, float fogNear = 80.0f, float fogFar = 300.0f);
+	void Initialize(MyEngine::Camera* camera, float minZ = 4.0f, float maxZ = 320.0f, int numBuildingsPerSide = 65, float roadHalfWidth = 20.0f, float gridLength = 200.0f, float fogNear = 80.0f, float fogFar = 300.0f);
 
 	/// <summary>
 	/// コース（スプライン軌道）に沿ってゴール地点までビル群を生成
@@ -39,7 +41,7 @@ public:
 	/// <param name="extraEndMargin">ゴール地点の先へ延長配置する余白距離</param>
 	/// <param name="fogNear">奥のフェード開始距離</param>
 	/// <param name="fogFar">奥のフェード完全消滅距離</param>
-	void InitializeAlongPath(Camera* camera, const std::vector<Vector3>& pathPoints, float roadHalfWidth = 20.0f, float buildingInterval = 8.0f, float extraEndMargin = 150.0f, float fogNear = 80.0f, float fogFar = 300.0f);
+	void InitializeAlongPath(MyEngine::Camera* camera, const std::vector<MyEngine::Vector3>& pathPoints, float roadHalfWidth = 20.0f, float buildingInterval = 8.0f, float extraEndMargin = 150.0f, float fogNear = 80.0f, float fogFar = 300.0f);
 
 	/// <summary>
 	/// 更新
@@ -54,7 +56,7 @@ public:
 	/// <summary>
 	/// カメラの再設定
 	/// </summary>
-	void SetCamera(Camera* camera);
+	void SetCamera(MyEngine::Camera* camera);
 
 	/// <summary>
 	/// 背景スクロール速度の設定 (0で静止)
@@ -106,33 +108,33 @@ private:
 	};
 
 	struct Building {
-		Vector3 basePosition;
-		Vector3 rotation = {0.0f, 0.0f, 0.0f};
-		Vector3 scale;
-		Vector4 baseColor;
+		MyEngine::Vector3 basePosition;
+		MyEngine::Vector3 rotation = {0.0f, 0.0f, 0.0f};
+		MyEngine::Vector3 scale;
+		MyEngine::Vector4 baseColor;
 		float pulsePhase = 0.0f;
 		float pulseSpeed = 1.0f;
 		bool isFlickering = false;
 		float flickerTimer = 0.0f;
 
 		// 段階的形成アニメーション時のみ使用する動的ラインオブジェクト
-		std::unique_ptr<WireframeObject> dynamicWireObject;
+		std::unique_ptr<MyEngine::WireframeObject> dynamicWireObject;
 		BuildingGrowth growth;
 	};
 
-	Camera* camera_ = nullptr;
+	MyEngine::Camera* camera_ = nullptr;
 
 	// 地面のサイバーネオングリッド (二重配置でシームレススクロール)
-	std::unique_ptr<WireframeObject> groundGrid1_;
-	std::unique_ptr<WireframeObject> groundGrid2_;
+	std::unique_ptr<MyEngine::WireframeObject> groundGrid1_;
+	std::unique_ptr<MyEngine::WireframeObject> groundGrid2_;
 	float gridLength_ = 200.0f;
 	float gridZ_ = 0.0f;
 
 	// 奥の巨大ネオンサン (Synthwave / Cyberpunk風)
-	std::unique_ptr<WireframeObject> neonSun_;
+	std::unique_ptr<MyEngine::WireframeObject> neonSun_;
 
 	// ビル群の一括インスタンシング描画用オブジェクト (1つの単位立方体メッシュを全ビルで共有)
-	std::unique_ptr<WireframeObject> buildingInstancedBox_;
+	std::unique_ptr<MyEngine::WireframeObject> buildingInstancedBox_;
 
 	// 摩天楼ビル群の配置・色パラメータ
 	std::vector<Building> buildings_;

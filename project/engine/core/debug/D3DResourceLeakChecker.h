@@ -1,6 +1,8 @@
 #pragma once
 #include<wrl.h>
 
+namespace MyEngine {
+
 class D3DResourceLeakChecker {
 public:
 	/// <summary>
@@ -13,3 +15,5 @@ private:
 	template <class InterfaceType>
 	using ComPtr = Microsoft::WRL::ComPtr<InterfaceType>;
 };
+
+} // namespace MyEngine

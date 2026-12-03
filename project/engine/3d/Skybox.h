@@ -7,6 +7,8 @@
 #include <string>
 #include <array>
 
+namespace MyEngine {
+
 class Camera;
 
 class Skybox {
@@ -73,3 +75,5 @@ private:
     // マッピング先ポインタ
     ConstBufferData* constMap_ = nullptr;
 };
+
+} // namespace MyEngine

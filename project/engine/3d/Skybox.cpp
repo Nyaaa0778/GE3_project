@@ -7,6 +7,8 @@
 #include <RootParameter.h>
 #include <cassert>
 
+namespace MyEngine {
+
 using namespace MathUtility;
 
 namespace {
@@ -140,3 +142,5 @@ void Skybox::InitializeCommon(Camera* camera) {
     CreateMesh();
     CreateConstantBuffer();
 }
+
+} // namespace MyEngine

@@ -11,6 +11,8 @@
 #include "imgui.h"
 #endif
 
+namespace MyEngine {
+
 std::unique_ptr<CrtTransition> CrtTransition::instance_ = nullptr;
 
 CrtTransition* CrtTransition::GetInstance() {
@@ -261,3 +263,5 @@ void CrtTransition::UpdateImGui() {
 	}
 #endif
 }
+
+} // namespace MyEngine

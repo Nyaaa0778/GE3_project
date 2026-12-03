@@ -7,8 +7,10 @@
 #include <Vector4.h>
 #include <WorldTransform.h>
 
-class Camera;
-class WireframeObject;
+namespace MyEngine {
+	class Camera;
+	class WireframeObject;
+}
 
 class Reticle {
 public:
@@ -24,10 +26,10 @@ public:
 	~Reticle();
 
 	// 照準の初期化
-	void Initialize(Camera* camera);
+	void Initialize(MyEngine::Camera* camera);
 
 	// 照準の更新（プレイヤーのワールドトランスフォームを受け取る）
-	void Update(const WorldTransform& playerWorldTransform);
+	void Update(const MyEngine::WorldTransform& playerWorldTransform);
 
 	// 照準の描画
 	void Draw();
@@ -38,9 +40,9 @@ public:
 
 public:
 	// ゲッター群
-	const Matrix4x4& GetMatWorld() const;
-	Vector3 Get3DPosition() const;
-	Vector2 Get2DPosition() const;
+	const MyEngine::Matrix4x4& GetMatWorld() const;
+	MyEngine::Vector3 Get3DPosition() const;
+	MyEngine::Vector2 Get2DPosition() const;
 
 private:
 	// 各プロシージャルメッシュの生成
@@ -53,23 +55,23 @@ private:
 	void UpdateColors();
 
 private:
-	Camera* camera_ = nullptr;
+	MyEngine::Camera* camera_ = nullptr;
 
 	// インナー（中心：静的・高密度精密ドット/十字/データスケール）
-	std::unique_ptr<WireframeObject> innerReticle_;
+	std::unique_ptr<MyEngine::WireframeObject> innerReticle_;
 
 	// アウター（外枠：二重六角フレーム/コーナーブラケット/垂直ゲージ）
-	std::unique_ptr<WireframeObject> outerReticle_;
+	std::unique_ptr<MyEngine::WireframeObject> outerReticle_;
 
 	// ミドル（装飾リング：逆回転ジャイロ/8方位コンパスリング）
-	std::unique_ptr<WireframeObject> middleRing_;
+	std::unique_ptr<MyEngine::WireframeObject> middleRing_;
 
 	// 慣性トラッキングリンク（インナーとアウターのズレを繋ぐダイナミックHUDライン）
-	std::unique_ptr<WireframeObject> inertiaLink_;
+	std::unique_ptr<MyEngine::WireframeObject> inertiaLink_;
 
 	// 慣性ラグ制御用座標
-	Vector3 targetWorldPos_ = {0.0f, 0.0f, 0.0f};
-	Vector3 laggedWorldPos_ = {0.0f, 0.0f, 0.0f};
+	MyEngine::Vector3 targetWorldPos_ = {0.0f, 0.0f, 0.0f};
+	MyEngine::Vector3 laggedWorldPos_ = {0.0f, 0.0f, 0.0f};
 	bool isFirstUpdate_ = true;
 
 	// アニメーション用

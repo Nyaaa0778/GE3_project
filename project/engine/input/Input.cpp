@@ -10,6 +10,8 @@
 
 #pragma comment(lib, "xinput.lib")
 
+namespace MyEngine {
+
 //================================================================================
 // シングルトン
 //================================================================================
@@ -412,3 +414,5 @@ void Input::SetShake(float left, float right, float frames) {
 	shakeTimer_ = frames;
 	SetShake(left, right);
 }
+
+} // namespace MyEngine

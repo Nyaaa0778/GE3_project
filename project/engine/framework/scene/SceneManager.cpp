@@ -5,6 +5,8 @@
 
 #include <cassert>
 
+namespace MyEngine {
+
 //================================================================================
 // シングルトン
 //================================================================================
@@ -81,3 +83,5 @@ void SceneManager::ChangeSceneInternal() {
 		scene_->Initialize();
 	}
 }
+
+} // namespace MyEngine

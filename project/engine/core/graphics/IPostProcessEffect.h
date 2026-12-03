@@ -3,6 +3,8 @@
 #include <d3d12.h>
 #include <dxcapi.h>
 
+namespace MyEngine {
+
 class DirectXCommon;
 
 /// <summary>
@@ -44,3 +46,5 @@ public:
 	/// </summary>
 	virtual D3D12_GPU_DESCRIPTOR_HANDLE GetExtraTextureHandle() const { return {}; }
 };
+
+} // namespace MyEngine
