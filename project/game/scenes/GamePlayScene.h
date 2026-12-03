@@ -70,8 +70,6 @@ private:
 	// ------------------------------------
 
 	std::unique_ptr<Player> player_;
-	// モデル
-	std::unique_ptr<MyEngine::Object3d> playerModel_;
 
 	// ------------------------------------
 	// ロックオン
@@ -97,15 +95,6 @@ private:
 	// ------------------------------------
 	std::unique_ptr<MyEngine::Sprite> backgroundSprite_;
 	std::unique_ptr<CityBackground> cityBackground_;
-
-	// ------------------------------------
-	// 天球
-	// ------------------------------------
-
-	std::unique_ptr<MyEngine::Skydome> skydome_;
-
-	// モデル
-	std::unique_ptr<MyEngine::Object3d> skydomeModel_;
 
 	// ------------------------------------
 	// 敵

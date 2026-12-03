@@ -60,12 +60,4 @@ void PlayerMoveState::Update(Player* player) {
 }
 
 void PlayerMoveState::Exit(Player* player) {
-	if(player->IsAlive())
-	{
-		player->ChangeState(std::make_unique<PlayerIdleState>());
-	} else
-	{
-		player->ChangeState(std::make_unique<PlayerDeathState>());
-
-	}
 }

@@ -15,7 +15,6 @@
 #include "HomingPlayerBullet.h"
 
 namespace MyEngine {
-	class Object3d;
 	class Camera;
 	class Primitive;
 	class Sprite;
@@ -33,7 +32,7 @@ public:
 	Player();
 	~Player();
 
-	void Initialize(const MyEngine::Vector3& InitialPos, MyEngine::Object3d* model, MyEngine::Camera* camera);
+	void Initialize(const MyEngine::Vector3& InitialPos, MyEngine::Camera* camera);
 	
 	void Update(const std::list<EnemyBase*>& enemies);
 	
@@ -81,6 +80,7 @@ public:
 	void SetDissolveEnable(bool useDissolve) { useDissolve_ = useDissolve; }
 	void SetDissolveThreshold(float dissolveThreshold) { dissolveThreshold_ = dissolveThreshold; }
 	float GetDissolveThreshold() const { return dissolveThreshold_; }
+	float GetDissolveDuration() const { return dissolveDuration_; }
 
 	// マテリアライズ（出現形成演出）制御 (0.0f: 完全未形成 〜 1.0f: 完全形成)
 	void SetMaterializeProgress(float progress) { materializeProgress_ = progress; }
@@ -111,9 +111,6 @@ private:
 	// 本体
 	// ------------------------------------
 	
-	// モデル
-	MyEngine::Object3d* model_ = nullptr;
-
 	// トランスフォーム
 	MyEngine::WorldTransform worldTransform_;
 
@@ -144,9 +141,6 @@ public:
 
 	// 当たり判定の大きさ
 	static constexpr MyEngine::Vector3 kCollisionSize = {1.0f, 1.0f, 1.0f};
-
-	// ディゾルブ時間（秒）
-	static constexpr float kDissolveDuration = 1.5f;
 
 	// ------------------------------------
 	// 照準

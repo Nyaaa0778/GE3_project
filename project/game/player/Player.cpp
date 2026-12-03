@@ -15,6 +15,7 @@
 #include "IPlayerState.h"
 #include "PlayerIdleState.h"
 #include "PlayerMoveState.h"
+#include "PlayerDeathState.h"
 #include "LockOn.h"
 #include "EnemyBase.h"
 #include "Logger.h"
@@ -35,31 +36,21 @@ Player::Player() = default;
 
 Player::~Player() = default;
 
-void Player::Initialize(const Vector3& InitialPos, Object3d* model, Camera* camera) {
+void Player::Initialize(const Vector3& initialPos, Camera* camera) {
 
 	// ------------------------------------
 	// 本体
 	// ------------------------------------
 
 	// nullチェック
-	assert(model);
-	// モデルを借りてくる
-	model_ = model;
-
-	// nullチェック
 	assert(camera);
-	// カメラを借りてくる
-	model_->SetCamera(camera);
 
 	// トランスフォームの初期化
 	worldTransform_.Initialize();
-	worldTransform_.translation = InitialPos;
+	worldTransform_.translation = initialPos;
 
 	// 初期ステートは待機状態
 	ChangeState(std::make_unique<PlayerIdleState>());
-
-	// モデルに自身のトランスフォームをセット
-	model_->SetWorldTransform(&worldTransform_);
 
 	// ------------------------------------
 	// カメラ
@@ -98,15 +89,6 @@ void Player::Initialize(const Vector3& InitialPos, Object3d* model, Camera* came
 	dissolveThreshold_ = 0.0f;
 	useDissolve_ = false;
 
-	model_->SetDissolveEnabled(false);
-	model_->SetDissolveThreshold(0.0f);
-	model_->SetDissolveEdgeWidth(0.04f);
-	model_->SetDissolveEdgeColor(Vector4(1.0f, 0.4f, 0.0f, 1.0f)); // 炎のようなオレンジ
-
-	// ディゾルブ用のマスクテクスチャをあらかじめ読み込んで設定
-	TextureManager::GetInstance()->LoadTexture("resources/sprites/noise0.png");
-	model_->SetDissolveNoiseTexture("resources/sprites/noise0.png");
-
 	// プールの初期化
 	normalBulletPool_.Initialize(kMaxBullets);
 	homingBulletPool_.Initialize(kMaxBullets);
@@ -122,40 +104,6 @@ void Player::Update(const std::list<EnemyBase*>& enemies) {
 	// ------------------------------------
 	// 本体
 	// ------------------------------------
-	
-	if (!isAlive_) {
-		// プレイヤーの回転を親のレールカメラに平行に保つ（ブレ防止）
-		worldTransform_.rotation = { 0.0f, 0.0f, 0.0f };
-
-		// ディゾルブを進行させる
-		if (useDissolve_) {
-			float safeDuration = (std::max)(0.05f, dissolveDuration_);
-			dissolveThreshold_ += (1.0f / safeDuration) * TimeManager::GetInstance()->GetDeltaTime();
-			if (dissolveThreshold_ > 1.0f) {
-				dissolveThreshold_ = 1.0f;
-			}
-		}
-
-		model_->SetDissolveEnabled(useDissolve_);
-		model_->SetDissolveThreshold(dissolveThreshold_);
-
-		// トランスフォーム行列の更新と転送
-		worldTransform_.UpdateMatrix();
-
-		// モデルの更新
-		model_->Update();
-
-		// ゲーム全体の動きを止めるため、既存の弾の更新も停止する
-		// UpdateBullet(enemies);
-
-		// 多面体ビジュアルの更新（死亡ディゾルブ反映）
-		float dt = TimeManager::GetInstance()->GetDeltaTime();
-		UpdateGeometricVisual(dt);
-
-		// 前フレームのワールド座標を保存
-		prevWorldPos_ = worldTransform_.GetWorldPosition();
-		return;
-	}
 
 	// プレイヤーの回転を常に(0, 0, 0)にする（親であるレールカメラの向きに平行にする）
 	worldTransform_.rotation = { 0.0f, 0.0f, 0.0f };
@@ -168,9 +116,6 @@ void Player::Update(const std::list<EnemyBase*>& enemies) {
 
 	// トランスフォーム行列の更新と転送
 	worldTransform_.UpdateMatrix();
-
-	// モデルの更新
-	model_->Update();
 
 	// ------------------------------------
 	// 幾何学多面体ビジュアルの更新
@@ -217,11 +162,6 @@ void Player::UpdateAnimationOnly() {
 
 	// トランスフォーム行列の更新と転送
 	worldTransform_.UpdateMatrix();
-
-	// モデルの更新
-	if (model_) {
-		model_->Update();
-	}
 
 	// 多面体ビジュアルの更新（回転アニメーション継続）
 	float dt = TimeManager::GetInstance()->GetDeltaTime();
@@ -455,11 +395,7 @@ void Player::OnCollision() {
 	if (hp_ <= 0.0f) {
 		hp_ = 0.0f;
 		isAlive_ = false;
-		// ディゾルブ開始設定
-		useDissolve_ = true;
-		dissolveThreshold_ = 0.0f;
-		model_->SetDissolveEnabled(useDissolve_);
-		model_->SetDissolveThreshold(dissolveThreshold_);
+		ChangeState(std::make_unique<PlayerDeathState>());
 	}
 }
 

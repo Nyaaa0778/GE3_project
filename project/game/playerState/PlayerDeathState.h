@@ -14,5 +14,4 @@ public:
 private:
 	// ディゾルブ用パラメータ
 	float dissolveThreshold_ = 0.0f;
-	float dissolveSpeed_ = 0.015f; // ディゾルブの進行速度
 };

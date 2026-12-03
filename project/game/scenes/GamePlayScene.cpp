@@ -2,7 +2,6 @@
 
 #include <MyEngine.h>
 #include "PostProcessRenderer.h"
-#include "PostProcessEffects.h"
 #include "CrtTransition.h"
 #include "GameOverUI.h"
 #include "GameClearUI.h"
@@ -22,7 +21,6 @@
 #include "IPlayerBullet.h"
 #include "EnemyBase.h"
 #include "RailCameraController.h"
-#include "Skydome.h"
 #include "RusherEnemy.h"
 #include "FormationDroneEnemy.h"
 #include "CounterEnemy.h"
@@ -153,19 +151,13 @@ void GamePlayScene::Initialize() {
 	// 自機
 	// ------------------------------------
 
-	// モデル
-	playerModel_ = std::make_unique<Object3d>();
-	playerModel_->Initialize("sphere");
-	playerModel_->SetCamera(camera_.get());
-	playerModel_->SetLightingType(LightingType::kHalfLambert);
-
 	// スポーナーからパラメータを1行で取得し、プレイヤーを初期化
 	const LevelData::SpawnerData* spawner = level_->GetSpawner("PlayerSpawn");
 
 	// インスタンス生成
 	player_ = std::make_unique<Player>();
 	// 初期化
-	player_->Initialize(spawner->translation, playerModel_.get(), camera_.get());
+	player_->Initialize(spawner->translation, camera_.get());
 	player_->GetWorldTransform()->rotation = spawner->rotation;
 	player_->GetWorldTransform()->scale = spawner->scaling;
 	player_->SetParent(railCamera_->GetWorldTransform());
