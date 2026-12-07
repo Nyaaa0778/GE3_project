@@ -17,7 +17,7 @@ std::unique_ptr<CrtTransition> CrtTransition::instance_ = nullptr;
 
 CrtTransition* CrtTransition::GetInstance() {
 	if (!instance_) {
-		instance_ = std::unique_ptr<CrtTransition>(new CrtTransition());
+		instance_ = std::make_unique<CrtTransition>();
 	}
 	return instance_.get();
 }
