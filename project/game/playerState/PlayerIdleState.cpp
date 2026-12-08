@@ -1,5 +1,6 @@
 #include "PlayerIdleState.h"
 
+#include <cmath>
 #include <memory>
 
 #include <Input.h>
@@ -14,12 +15,11 @@ void PlayerIdleState::Enter(Player* player) {
 }
 
 void PlayerIdleState::Update(Player* player) {
-	auto input = Input::GetInstance();
-
 	if(player->IsAlive())
 	{
-		if (input->PushKey(DIK_W) || input->PushKey(DIK_S) ||
-			input->PushKey(DIK_A) || input->PushKey(DIK_D))
+		Vector2 moveInput = player->GetMoveInput();
+		if (player->IsAutoPlayEnabled() ||
+			std::abs(moveInput.x) > 0.01f || std::abs(moveInput.y) > 0.01f)
 		{
 			player->ChangeState(std::make_unique<PlayerMoveState>());
 		}

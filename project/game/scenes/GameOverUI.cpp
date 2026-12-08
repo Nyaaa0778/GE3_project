@@ -9,6 +9,7 @@
 #include "Sprite.h"
 #include "Input.h"
 #include "TimeManager.h"
+#include "GlobalVariables.h"
 #include "PostProcessRenderer.h"
 #include "PostProcessEffects.h"
 #include "CrtTransition.h"
@@ -262,6 +263,14 @@ void GameOverUI::Update() {
 		if (input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_ESCAPE) ||
 			input->TriggerButton(XINPUT_GAMEPAD_B) || input->TriggerButton(XINPUT_GAMEPAD_START)) {
 			isTitleRequested_ = true;
+		}
+
+		GlobalVariables* gv = GlobalVariables::GetInstance();
+		if (gv->GetBoolValue("AutoPlay", "Enabled", true)) {
+			float autoReturnDelay = gv->GetFloatValue("AutoPlay", "ResultAutoReturnDelay", 3.0f);
+			if (timer_ >= autoReturnDelay) {
+				isTitleRequested_ = true;
+			}
 		}
 	}
 }

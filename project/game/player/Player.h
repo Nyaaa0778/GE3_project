@@ -107,6 +107,10 @@ public:
 	// すでに飛行中のホーミング弾のターゲットになっているか
 	bool IsTargetedByActiveHomingBullet(const EnemyBase* enemy) const;
 
+	// オートプレイ（プレイ会用デモモード）
+	bool IsAutoPlayEnabled() const;
+	MyEngine::Vector2 GetMoveInput() const { return moveInput_; }
+
 private:
 	// ------------------------------------
 	// 本体
@@ -216,6 +220,17 @@ private:
 	/// 攻撃処理
 	/// </summary>
 	void Attack();
+
+	/// <summary>
+	/// 移動入力の更新（オートプレイ時は自動軌道生成、通常時はキーボード入力）
+	/// </summary>
+	void UpdateMoveInput(float deltaTime, const std::list<EnemyBase*>& enemies);
+
+	// オートプレイ用パラメータ
+	MyEngine::Vector2 moveInput_ = { 0.0f, 0.0f };
+	float autoMoveTime_ = 0.0f;
+	float autoWeaponSwitchTimer_ = 0.0f;
+	float autoHomingWaitTimer_ = 0.0f;
 
 	// ------------------------------------
 	// 数式制御多面体ビジュアル専用関数

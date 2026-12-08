@@ -88,5 +88,8 @@ private:
 	float glitchBurstTimer_ = 0.0f;
 	bool isGlitching_ = false;
 	int glitchSubBurstCount_ = 0;        // たまに「パパッ」と二連撃を起こす用
+
+	// オートプレイ用：タイトル画面からゲームプレイへの自動遷移タイマー
+	float autoStartTimer_ = 0.0f;
 };
 

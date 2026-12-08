@@ -10,6 +10,8 @@
 #include "PostProcessRenderer.h"
 #include "PostProcessEffects.h"
 #include "CrtTransition.h"
+#include "TimeManager.h"
+#include "GlobalVariables.h"
 
 #ifdef USE_IMGUI
 #include "imgui.h"
@@ -57,6 +59,9 @@ void TitleScene::Initialize() {
 	if (!CrtTransition::GetInstance()->IsTransitioning()) {
 		PostProcessRenderer::GetInstance()->SetMode(PostProcessRenderer::PostProcessMode::kGlitch);
 	}
+
+	// オートプレイ自動遷移タイマー初期化
+	autoStartTimer_ = 0.0f;
 }
 
 void TitleScene::Update() {
@@ -144,9 +149,20 @@ void TitleScene::Update() {
 
 	UpdateImGui();
 
-	// --- シーン遷移判定 (Space / Aボタン) ---
+	// --- シーン遷移判定 (Space / Aボタン、またはオートプレイ2秒後自動遷移) ---
 	if (!CrtTransition::GetInstance()->IsTransitioning()) {
-		if (input->TriggerKey(DIK_SPACE) || input->TriggerButton(XINPUT_GAMEPAD_A)) {
+		bool shouldStartGame = input->TriggerKey(DIK_SPACE) || input->TriggerButton(XINPUT_GAMEPAD_A);
+
+		GlobalVariables* gv = GlobalVariables::GetInstance();
+		if (gv->GetBoolValue("AutoPlay", "Enabled", true)) {
+			autoStartTimer_ += TimeManager::GetInstance()->GetDeltaTime();
+			float autoStartDelay = gv->GetFloatValue("AutoPlay", "TitleAutoStartDelay", 2.0f);
+			if (autoStartTimer_ >= autoStartDelay) {
+				shouldStartGame = true;
+			}
+		}
+
+		if (shouldStartGame) {
 			input->SetShake(0.0f, 0.0f);
 			// CRTグリッチ画面遷移演出の開始（完了後はkNormalに戻す）
 			CrtTransition::GetInstance()->StartTransition("GAMEPLAY", PostProcessRenderer::PostProcessMode::kNormal);

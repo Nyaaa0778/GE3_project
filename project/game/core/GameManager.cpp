@@ -3,6 +3,7 @@
 #include "GameSceneFactory.h"
 #include "SceneManager.h"
 #include "CrtTransition.h"
+#include "GlobalVariables.h"
 
 using namespace MyEngine;
 
@@ -13,6 +14,16 @@ GameManager::~GameManager() = default;
 void GameManager::Initialize() {
 	// 基底クラスの初期化
 	GameFramework::Initialize();
+
+	// プレイ会用オートプレイ設定をGlobalVariablesに登録
+	{
+		GlobalVariables* gv = GlobalVariables::GetInstance();
+		gv->CreateGroup("AutoPlay");
+		gv->AddItem("AutoPlay", "Enabled", true);
+		gv->AddItem("AutoPlay", "WeaponSwitchInterval", 3.0f);
+		gv->AddItem("AutoPlay", "TitleAutoStartDelay", 2.0f);
+		gv->AddItem("AutoPlay", "ResultAutoReturnDelay", 3.0f);
+	}
 
 	// シーン遷移演出の初期化
 	CrtTransition::GetInstance()->Initialize();

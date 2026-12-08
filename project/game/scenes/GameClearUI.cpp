@@ -9,6 +9,7 @@
 #include "Sprite.h"
 #include "Input.h"
 #include "TimeManager.h"
+#include "GlobalVariables.h"
 #include "MathUtility.h"
 
 #include <cmath>
@@ -321,13 +322,21 @@ void GameClearUI::Update() {
 		}
 	}
 
-	// 4. 入力処理（SPACE / ENTER / Aボタン）
+	// 4. 入力処理（SPACE / ENTER / Aボタン）またはオートプレイ自動タイトル戻り
 	if (input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_RETURN) || input->TriggerButton(XINPUT_GAMEPAD_A)) {
 		if (!isCountUpFinished_) {
 			displayScore_ = targetScore_;
 			displayKills_ = targetKills_;
 			isCountUpFinished_ = true;
 		} else {
+			isTitleRequested_ = true;
+		}
+	}
+
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	if (gv->GetBoolValue("AutoPlay", "Enabled", true)) {
+		float autoReturnDelay = gv->GetFloatValue("AutoPlay", "ResultAutoReturnDelay", 3.0f);
+		if (isCountUpFinished_ && timer_ >= autoReturnDelay) {
 			isTitleRequested_ = true;
 		}
 	}

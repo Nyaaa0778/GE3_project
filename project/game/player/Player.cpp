@@ -89,6 +89,14 @@ void Player::Initialize(const Vector3& initialPos, Camera* camera) {
 	dissolveThreshold_ = 0.0f;
 	useDissolve_ = false;
 
+	// 武器モード・オートプレイ状態の初期化（初期は通常弾）
+	isLockOnMode_ = false;
+	wasWeaponModeChanged_ = false;
+	moveInput_ = { 0.0f, 0.0f };
+	autoMoveTime_ = 0.0f;
+	autoWeaponSwitchTimer_ = 0.0f;
+	autoHomingWaitTimer_ = 0.0f;
+
 	// プールの初期化
 	normalBulletPool_.Initialize(kMaxBullets);
 	homingBulletPool_.Initialize(kMaxBullets);
@@ -108,6 +116,11 @@ void Player::Update(const std::list<EnemyBase*>& enemies) {
 	// プレイヤーの回転を常に(0, 0, 0)にする（親であるレールカメラの向きに平行にする）
 	worldTransform_.rotation = { 0.0f, 0.0f, 0.0f };
 
+	float dt = TimeManager::GetInstance()->GetDeltaTime();
+
+	// 移動入力の更新（オートプレイ時は自動移動、通常時はキーボード入力）
+	UpdateMoveInput(dt, enemies);
+
 	// ステートの更新
 	if (currentState_)
 	{
@@ -120,7 +133,6 @@ void Player::Update(const std::list<EnemyBase*>& enemies) {
 	// ------------------------------------
 	// 幾何学多面体ビジュアルの更新
 	// ------------------------------------
-	float dt = TimeManager::GetInstance()->GetDeltaTime();
 	UpdateGeometricVisual(dt);
 
 	// ------------------------------------
@@ -276,20 +288,148 @@ bool Player::IsTargetedByActiveHomingBullet(const EnemyBase* enemy) const {
 	return false;
 }
 
+bool Player::IsAutoPlayEnabled() const {
+	return GlobalVariables::GetInstance()->GetBoolValue("AutoPlay", "Enabled", true);
+}
+
+void Player::UpdateMoveInput(float deltaTime, const std::list<EnemyBase*>& enemies) {
+	if (!isAlive_) {
+		moveInput_ = { 0.0f, 0.0f };
+		return;
+	}
+
+	if (!IsAutoPlayEnabled()) {
+		auto* input = Input::GetInstance();
+		Vector2 rawInput = { 0.0f, 0.0f };
+		if (input->PushKey(DIK_D)) { rawInput.x += 1.0f; }
+		if (input->PushKey(DIK_A)) { rawInput.x -= 1.0f; }
+		if (input->PushKey(DIK_W)) { rawInput.y += 1.0f; }
+		if (input->PushKey(DIK_S)) { rawInput.y -= 1.0f; }
+
+		float len = std::sqrt(rawInput.x * rawInput.x + rawInput.y * rawInput.y);
+		if (len > 0.0f) {
+			rawInput.x /= len;
+			rawInput.y /= len;
+		}
+		moveInput_ = rawInput;
+		return;
+	}
+
+	// --- オートプレイ用 自動移動 ---
+	autoMoveTime_ += deltaTime;
+
+	GlobalVariables* gv = GlobalVariables::GetInstance();
+	float moveLimitX = gv->GetFloatValue("Player", "MoveLimitX", 7.0f);
+	float moveLimitY = gv->GetFloatValue("Player", "MoveLimitY", 3.5f);
+
+	// 画面内を滑らかに巡回するリサージュ（8の字）ベース目標座標
+	float targetX = std::sin(autoMoveTime_ * 0.95f) * moveLimitX * 0.72f
+		+ std::sin(autoMoveTime_ * 2.10f) * moveLimitX * 0.14f;
+	float targetY = std::sin(autoMoveTime_ * 1.45f) * moveLimitY * 0.65f
+		+ std::cos(autoMoveTime_ * 0.65f) * moveLimitY * 0.15f;
+
+	// 前方に生存している敵がいれば、照準が合いやすい方向へ緩やかに補正
+	if (worldTransform_.parent && !enemies.empty()) {
+		Matrix4x4 invParent = MakeInverseMatrix(worldTransform_.parent->matWorld);
+		float bestDistZ = 140.0f;
+		bool foundEnemy = false;
+		Vector3 bestEnemyLocal = {};
+
+		for (EnemyBase* enemy : enemies) {
+			if (!enemy || !enemy->IsAlive()) {
+				continue;
+			}
+			Vector3 enemyLocal = TransformCoord(enemy->GetWorldPosition(), invParent);
+			float dz = enemyLocal.z - worldTransform_.translation.z;
+			if (dz > 12.0f && dz < bestDistZ) {
+				bestDistZ = dz;
+				bestEnemyLocal = enemyLocal;
+				foundEnemy = true;
+			}
+		}
+
+		if (foundEnemy) {
+			// Reticle::Update の倍率 (2.5f) に合わせて、敵方向へ寄せる目標座標を算出
+			float aimX = std::clamp(bestEnemyLocal.x / 2.5f, -moveLimitX * 0.85f, moveLimitX * 0.85f);
+			float aimY = std::clamp(bestEnemyLocal.y / 2.5f, -moveLimitY * 0.85f, moveLimitY * 0.85f);
+
+			// 回避運動を残しつつ敵を狙うブレンド
+			targetX = targetX * 0.45f + aimX * 0.55f;
+			targetY = targetY * 0.45f + aimY * 0.55f;
+		}
+	}
+
+	targetX = std::clamp(targetX, -moveLimitX * 0.90f, moveLimitX * 0.90f);
+	targetY = std::clamp(targetY, -moveLimitY * 0.90f, moveLimitY * 0.90f);
+
+	float dx = targetX - worldTransform_.translation.x;
+	float dy = targetY - worldTransform_.translation.y;
+	float dist = std::sqrt(dx * dx + dy * dy);
+
+	if (dist > 0.05f) {
+		float scale = (std::min)(1.0f, dist / 1.2f);
+		moveInput_.x = (dx / dist) * scale;
+		moveInput_.y = (dy / dist) * scale;
+	} else {
+		moveInput_ = { 0.0f, 0.0f };
+	}
+}
+
 /// <summary>
 /// 攻撃
 /// </summary>
 void Player::Attack() {
-	auto* input = Input::GetInstance();
-
-	if (input->TriggerKey(DIK_E)) {
-		isLockOnMode_ = !isLockOnMode_; // 通常弾とホーミング弾を切り替え
-		wasWeaponModeChanged_ = true;
+	if (!isAlive_) {
+		return;
 	}
 
-	// クールダウンが終了しており、キー入力があったら発射
-	// ※ロックオンモード時は1回押すごとに一斉発射（TriggerKey）、通常モード時は長押し連射（PushKey）
-	bool isShootInput = isLockOnMode_ ? input->TriggerKey(DIK_SPACE) : input->PushKey(DIK_SPACE);
+	auto* input = Input::GetInstance();
+	bool isShootInput = false;
+
+	if (IsAutoPlayEnabled()) {
+		float dt = TimeManager::GetInstance()->GetDeltaTime();
+		float switchInterval = (std::max)(0.1f, GlobalVariables::GetInstance()->GetFloatValue("AutoPlay", "WeaponSwitchInterval", 3.0f));
+
+		// 3秒ごとに通常弾 ⇔ ホーミング弾を切り替え
+		autoWeaponSwitchTimer_ += dt;
+		if (autoWeaponSwitchTimer_ >= switchInterval) {
+			autoWeaponSwitchTimer_ -= switchInterval;
+			isLockOnMode_ = !isLockOnMode_;
+			wasWeaponModeChanged_ = true;
+			autoHomingWaitTimer_ = 0.0f;
+		}
+
+		if (isLockOnMode_) {
+			// ホーミング弾モード: ロックオン対象が溜まったら、または一定時間経過・切替直前で一斉発射
+			if (homingAmmo_ > 0 && lockOn_ && !lockOn_->GetTargets().empty()) {
+				autoHomingWaitTimer_ += dt;
+				size_t targetCount = lockOn_->GetTargets().size();
+				bool reachedFullLock = (targetCount >= static_cast<size_t>(homingAmmo_));
+				bool waitedEnough = (autoHomingWaitTimer_ >= 0.45f);
+				bool beforeSwitch = (autoWeaponSwitchTimer_ >= switchInterval - 0.15f);
+
+				if (reachedFullLock || waitedEnough || beforeSwitch) {
+					isShootInput = true;
+					autoHomingWaitTimer_ = 0.0f;
+				}
+			} else {
+				autoHomingWaitTimer_ = 0.0f;
+			}
+		} else {
+			// 通常弾モード: クールダウンごとに連射
+			isShootInput = true;
+		}
+	} else {
+		if (input->TriggerKey(DIK_E)) {
+			isLockOnMode_ = !isLockOnMode_; // 通常弾とホーミング弾を切り替え
+			wasWeaponModeChanged_ = true;
+		}
+
+		// クールダウンが終了しており、キー入力があったら発射
+		// ※ロックオンモード時は1回押すごとに一斉発射（TriggerKey）、通常モード時は長押し連射（PushKey）
+		isShootInput = isLockOnMode_ ? input->TriggerKey(DIK_SPACE) : input->PushKey(DIK_SPACE);
+	}
+
 	if (isShootInput) {
 		if(cooldownTimer_ <= 0.0f)
 		{
@@ -516,13 +656,8 @@ void Player::UpdateGeometricVisual(float deltaTime) {
 	// ----------------------------------------------------
 	// 1. 移動入力に応じたリアクティブ・バンク / ティルト
 	// ----------------------------------------------------
-	auto* input = Input::GetInstance();
-	float inputX = 0.0f;
-	float inputY = 0.0f;
-	if (input->PushKey(DIK_D)) inputX += 1.0f;
-	if (input->PushKey(DIK_A)) inputX -= 1.0f;
-	if (input->PushKey(DIK_W)) inputY += 1.0f;
-	if (input->PushKey(DIK_S)) inputY -= 1.0f;
+	float inputX = moveInput_.x;
+	float inputY = moveInput_.y;
 
 	// 目標ティルト角（左右バンクロールZ、上下ピッチX）
 	targetTilt_.z = -inputX * 0.30f;
@@ -867,12 +1002,7 @@ void Player::UpdateThrusterEffects(float deltaTime) {
 		return;
 	}
 
-	auto* input = Input::GetInstance();
-	Vector3 currentInput = { 0.0f, 0.0f, 0.0f };
-	if (input->PushKey(DIK_D)) currentInput.x += 1.0f;
-	if (input->PushKey(DIK_A)) currentInput.x -= 1.0f;
-	if (input->PushKey(DIK_W)) currentInput.y += 1.0f;
-	if (input->PushKey(DIK_S)) currentInput.y -= 1.0f;
+	Vector3 currentInput = { moveInput_.x, moveInput_.y, 0.0f };
 
 	float currentInputLen = std::sqrt(currentInput.x * currentInput.x + currentInput.y * currentInput.y);
 
