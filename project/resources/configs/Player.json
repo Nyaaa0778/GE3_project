@@ -3,7 +3,7 @@
         "BulletSpeed": 7.0,
         "CollisionRadius": 0.5,
         "CooldownDuration": 0.1,
-        "DamagePerHit": 100.0,
+        "DamagePerHit": 20.0,
         "DissolveDuration": 1.5,
         "HomingCollisionRadius": 0.8,
         "HomingRechargeTime": 2.0,

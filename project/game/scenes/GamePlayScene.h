@@ -34,6 +34,8 @@ class CityBackground;
 class GameOverUI;
 class GameClearUI;
 class HomingAmmoUI;
+class PlayerHpUI;
+class ScoreUI;
 enum class DroneFlightPattern;
 
 class GamePlayScene : public MyEngine::IScene {
@@ -135,19 +137,17 @@ private:
 	// UI
 	// ------------------------------------
 
-	// プレイヤーのHP
-	std::unique_ptr<MyEngine::Sprite> uiPlayerHp_;
+	// プレイヤーのHPサイバーHUD
+	std::unique_ptr<PlayerHpUI> playerHpUI_;
 
 	// ホーミング弾残弾 & リチャージUI
 	std::unique_ptr<HomingAmmoUI> homingAmmoUI_;
 
 	// スコア
 	int score_ = 0;
-	int prevScore_ = -1;
 
-	// スコアUI
-	static constexpr int kMaxScoreDigits = 5;
-	std::vector<std::unique_ptr<MyEngine::Sprite>> uiScoreDigits_;
+	// スコアUI（サイバーHUD）
+	std::unique_ptr<ScoreUI> scoreUI_;
 
 	// ------------------------------------
 	// フェードアウト

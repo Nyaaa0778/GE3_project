@@ -6,6 +6,8 @@
 #include "GameOverUI.h"
 #include "GameClearUI.h"
 #include "HomingAmmoUI.h"
+#include "PlayerHpUI.h"
+#include "ScoreUI.h"
 #include "TextureManager.h"
 #include "Input.h"
 
@@ -248,13 +250,9 @@ void GamePlayScene::Initialize() {
 	// ------------------------------------
 	// UI
 	// ------------------------------------
-	Vector2 hpBarPos = gv->GetVector2Value("GamePlayUI", "HpBarPos", { 10.0f, 10.0f });
-	float hpBarHeight = gv->GetFloatValue("GamePlayUI", "HpBarHeight", 40.0f);
-	float hpBarWidthPerHp = gv->GetFloatValue("GamePlayUI", "HpBarWidthPerHp", 4.0f);
-
-	uiPlayerHp_ = std::make_unique<Sprite>();
-	uiPlayerHp_->Initialize("white.png", hpBarPos, {0.0f, 0.0f});
-	uiPlayerHp_->SetSize({player_->GetHP() * hpBarWidthPerHp, hpBarHeight});
+	Vector2 hpBarPos = gv->GetVector2Value("GamePlayUI", "HpBarPos", { 12.0f, 10.0f });
+	playerHpUI_ = std::make_unique<PlayerHpUI>();
+	playerHpUI_->Initialize(hpBarPos);
 
 	// ホーミング弾残弾 & リチャージUI
 	Vector2 homingUIPos = gv->GetVector2Value("GamePlayUI", "HomingAmmoUIPos", { 12.0f, 58.0f });
@@ -263,22 +261,9 @@ void GamePlayScene::Initialize() {
 
 	// スコアの初期化
 	score_ = 0;
-	prevScore_ = -1;
-	uiScoreDigits_.resize(kMaxScoreDigits);
-	Vector2 scoreStartPos = gv->GetVector2Value("GamePlayUI", "ScoreStartPos", { 1260.0f, 20.0f });
-	Vector2 scoreDigitSize = gv->GetVector2Value("GamePlayUI", "ScoreDigitSize", { 24.0f, 48.0f });
-	float startX = scoreStartPos.x; // 右端の基準位置
-	float startY = scoreStartPos.y; // 上端の基準位置
-	float digitWidth = scoreDigitSize.x; // 数字の幅
-	float digitHeight = scoreDigitSize.y; // 数字の高さ
-	for (int i = 0; i < kMaxScoreDigits; ++i)
-	{
-		uiScoreDigits_[i] = std::make_unique<Sprite>();
-		// 右から左に向かって桁を並べる (1桁目は一番右)
-		Vector2 pos = {startX - (i + 1) * digitWidth, startY};
-		uiScoreDigits_[i]->Initialize("numbers/0.png", pos, {0.0f, 0.0f});
-		uiScoreDigits_[i]->SetSize({digitWidth, digitHeight});
-	}
+	Vector2 scoreStartPos = gv->GetVector2Value("GamePlayUI", "ScoreStartPos", { 1268.0f, 10.0f });
+	scoreUI_ = std::make_unique<ScoreUI>();
+	scoreUI_->Initialize(scoreStartPos);
 
 	// ------------------------------------
 	// フェードアウト用スプライト
@@ -1150,33 +1135,19 @@ void GamePlayScene::Update() {
 	// UI
 	// ------------------------------------
 
-	uiPlayerHp_->SetSize({player_->GetHP() * 4.0f, 40.0f});
-
-	uiPlayerHp_->Update();
+	if (playerHpUI_ && player_)
+	{
+		playerHpUI_->Update(player_.get());
+	}
 
 	if (homingAmmoUI_ && player_)
 	{
 		homingAmmoUI_->Update(player_.get());
 	}
 
-	// スコアの更新があった場合のみテクスチャを再設定
-	if (score_ != prevScore_)
+	if (scoreUI_)
 	{
-		int temp = score_;
-		for (int i = 0; i < kMaxScoreDigits; ++i)
-		{
-			int digit = temp % 10;
-			temp /= 10;
-			std::string path = "numbers/" + std::to_string(digit) + ".png";
-			uiScoreDigits_[i]->SetTexture(path);
-		}
-		prevScore_ = score_;
-	}
-
-	// スコアスプライトの更新
-	for (auto& digitSprite : uiScoreDigits_)
-	{
-		digitSprite->Update();
+		scoreUI_->Update(score_);
 	}
 }
 
@@ -1256,7 +1227,10 @@ void GamePlayScene::Draw() {
 
 	if (phase_ != Phase::kLeady && phase_ != Phase::kGameOver && phase_ != Phase::kClear)
 	{
-		uiPlayerHp_->Draw();
+		if (playerHpUI_)
+		{
+			playerHpUI_->Draw();
+		}
 
 		if (homingAmmoUI_)
 		{
@@ -1264,9 +1238,9 @@ void GamePlayScene::Draw() {
 		}
 
 		// スコアUIの描画
-		for (auto& digitSprite : uiScoreDigits_)
+		if (scoreUI_)
 		{
-			digitSprite->Draw();
+			scoreUI_->Draw();
 		}
 	}
 
@@ -2086,6 +2060,16 @@ void GamePlayScene::UpdateImGui() {
 				player_->SetHomingRechargeTime(rechargeTime);
 			}
 
+			if (playerHpUI_)
+			{
+				Vector2 hpPos = playerHpUI_->GetPosition();
+				if (ImGui::DragFloat2("HP UI Pos", &hpPos.x, 1.0f, 0.0f, 1920.0f))
+				{
+					playerHpUI_->SetPosition(hpPos);
+					GlobalVariables::GetInstance()->SetValue("GamePlayUI", "HpBarPos", hpPos);
+				}
+			}
+
 			if (homingAmmoUI_)
 			{
 				Vector2 uiPos = homingAmmoUI_->GetPosition();
@@ -2093,6 +2077,16 @@ void GamePlayScene::UpdateImGui() {
 				{
 					homingAmmoUI_->SetPosition(uiPos);
 					GlobalVariables::GetInstance()->SetValue("GamePlayUI", "HomingAmmoUIPos", uiPos);
+				}
+			}
+
+			if (scoreUI_)
+			{
+				Vector2 scorePos = scoreUI_->GetRightTopPosition();
+				if (ImGui::DragFloat2("Score UI RightTop", &scorePos.x, 1.0f, 0.0f, 1920.0f))
+				{
+					scoreUI_->SetRightTopPosition(scorePos);
+					GlobalVariables::GetInstance()->SetValue("GamePlayUI", "ScoreStartPos", scorePos);
 				}
 			}
 		}
@@ -2145,12 +2139,9 @@ void GamePlayScene::RegisterGlobalVariables() {
 
 	// UI配置・サイズ設定
 	gv->CreateGroup("GamePlayUI");
-	gv->AddItem("GamePlayUI", "HpBarPos", Vector2{ 10.0f, 10.0f });
-	gv->AddItem("GamePlayUI", "HpBarHeight", 40.0f);
-	gv->AddItem("GamePlayUI", "HpBarWidthPerHp", 4.0f);
+	gv->AddItem("GamePlayUI", "HpBarPos", Vector2{ 12.0f, 10.0f });
 	gv->AddItem("GamePlayUI", "HomingAmmoUIPos", Vector2{ 12.0f, 58.0f });
-	gv->AddItem("GamePlayUI", "ScoreStartPos", Vector2{ 1260.0f, 20.0f });
-	gv->AddItem("GamePlayUI", "ScoreDigitSize", Vector2{ 24.0f, 48.0f });
+	gv->AddItem("GamePlayUI", "ScoreStartPos", Vector2{ 1268.0f, 10.0f });
 }
 
 void GamePlayScene::ApplyGlobalVariables() {
@@ -2188,13 +2179,13 @@ void GamePlayScene::ApplyGlobalVariables() {
 	}
 
 	// UI位置・サイズ同期
-	if (uiPlayerHp_ && player_) {
-		uiPlayerHp_->SetPosition(gv->GetVector2Value("GamePlayUI", "HpBarPos", { 10.0f, 10.0f }));
-		float hpBarHeight = gv->GetFloatValue("GamePlayUI", "HpBarHeight", 40.0f);
-		float hpBarWidthPerHp = gv->GetFloatValue("GamePlayUI", "HpBarWidthPerHp", 4.0f);
-		uiPlayerHp_->SetSize({ player_->GetHP() * hpBarWidthPerHp, hpBarHeight });
+	if (playerHpUI_) {
+		playerHpUI_->SetPosition(gv->GetVector2Value("GamePlayUI", "HpBarPos", { 12.0f, 10.0f }));
 	}
 	if (homingAmmoUI_) {
 		homingAmmoUI_->SetPosition(gv->GetVector2Value("GamePlayUI", "HomingAmmoUIPos", { 12.0f, 58.0f }));
+	}
+	if (scoreUI_) {
+		scoreUI_->SetRightTopPosition(gv->GetVector2Value("GamePlayUI", "ScoreStartPos", { 1268.0f, 10.0f }));
 	}
 }

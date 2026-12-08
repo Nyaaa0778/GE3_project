@@ -270,6 +270,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="game\scenes\GameOverUI.cpp" />
     <ClCompile Include="game\scenes\GameClearUI.cpp" />
     <ClCompile Include="game\scenes\HomingAmmoUI.cpp" />
+    <ClCompile Include="game\scenes\PlayerHpUI.cpp" />
+    <ClCompile Include="game\scenes\ScoreUI.cpp" />
     <ClCompile Include="engine\graphics\PipelineStateCache.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -546,6 +548,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="game\scenes\GameOverUI.h" />
     <ClInclude Include="game\scenes\GameClearUI.h" />
     <ClInclude Include="game\scenes\HomingAmmoUI.h" />
+    <ClInclude Include="game\scenes\PlayerHpUI.h" />
+    <ClInclude Include="game\scenes\ScoreUI.h" />
     <ClInclude Include="engine\graphics\PipelineStateCache.h" />
   </ItemGroup>
   <ItemGroup>

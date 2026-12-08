@@ -217,94 +217,122 @@ void HomingAmmoUI::Initialize(const Vector2& basePos) {
 	switchBannerTimer_ = 0.0f;
 
 	// ------------------------------------------------------------
-	// 1. 上段：武器モードセレクターバー
+	// 1. 上段：武器モードセレクターバー (NORMAL ◄ [E] ► HOMING)
 	// ------------------------------------------------------------
-	// 通常弾タブ
+	// 通常弾タブ (x: 0..112, h: 22)
 	normalTabBgSprite_ = std::make_unique<Sprite>();
 	normalTabBgSprite_->Initialize("white.png", basePos_, { 0.0f, 0.0f });
-	normalTabBgSprite_->SetSize({ 116.0f, 19.0f });
+	normalTabBgSprite_->SetSize({ 112.0f, 22.0f });
 	normalTabBgSprite_->SetColor({ 0.04f, 0.22f, 0.30f, 0.85f });
 
 	normalTabBorderSprite_ = std::make_unique<Sprite>();
 	normalTabBorderSprite_->Initialize("white.png", basePos_, { 0.0f, 0.0f });
-	normalTabBorderSprite_->SetSize({ 116.0f, 1.0f });
+	normalTabBorderSprite_->SetSize({ 112.0f, 1.0f });
 	normalTabBorderSprite_->SetColor({ 0.0f, 0.85f, 1.0f, 0.50f });
 
 	normalTabActiveLineSprite_ = std::make_unique<Sprite>();
-	normalTabActiveLineSprite_->Initialize("white.png", { basePos_.x, basePos_.y + 17.0f }, { 0.0f, 0.0f });
-	normalTabActiveLineSprite_->SetSize({ 116.0f, 2.0f });
+	normalTabActiveLineSprite_->Initialize("white.png", { basePos_.x, basePos_.y + 20.0f }, { 0.0f, 0.0f });
+	normalTabActiveLineSprite_->SetSize({ 112.0f, 2.0f });
 	normalTabActiveLineSprite_->SetColor({ 0.0f, 0.95f, 1.0f, 1.0f });
 
 	// 通常弾アイコン：前方直進矢印ライン [──►]
 	normalTabIconLineSprite_ = std::make_unique<Sprite>();
-	normalTabIconLineSprite_->Initialize("white.png", { basePos_.x + 8.0f, basePos_.y + 9.0f }, { 0.0f, 0.0f });
-	normalTabIconLineSprite_->SetSize({ 12.0f, 2.0f });
+	normalTabIconLineSprite_->Initialize("white.png", { basePos_.x + 16.0f, basePos_.y + 10.0f }, { 0.0f, 0.0f });
+	normalTabIconLineSprite_->SetSize({ 10.0f, 2.0f });
 	normalTabIconLineSprite_->SetColor({ 0.2f, 0.95f, 1.0f, 1.0f });
 
 	normalTabIconHeadSprite_ = std::make_unique<Sprite>();
-	normalTabIconHeadSprite_->Initialize("white.png", { basePos_.x + 18.0f, basePos_.y + 7.0f }, { 0.0f, 0.0f });
+	normalTabIconHeadSprite_->Initialize("white.png", { basePos_.x + 25.0f, basePos_.y + 8.0f }, { 0.0f, 0.0f });
 	normalTabIconHeadSprite_->SetSize({ 3.0f, 6.0f });
 	normalTabIconHeadSprite_->SetColor({ 0.2f, 0.95f, 1.0f, 1.0f });
 
 	normalText_ = std::make_unique<PixelText>();
-	normalText_->Initialize("NORMAL", { basePos_.x + 28.0f, basePos_.y + 4.0f }, 0.85f);
+	normalText_->Initialize("NORMAL", { basePos_.x + 35.0f, basePos_.y + 5.5f }, 0.85f);
 	normalText_->SetColor({ 0.2f, 0.95f, 1.0f, 1.0f });
 
-	// ホーミング弾タブ
+	// 中央：切替キーキャップ ◄ [E] ► (x: 114..176)
+	keyArrowLeftText_ = std::make_unique<PixelText>();
+	keyArrowLeftText_->Initialize("<", { basePos_.x + 118.0f, basePos_.y + 6.5f }, 0.75f);
+	keyArrowLeftText_->SetColor({ 0.3f, 0.5f, 0.6f, 0.45f });
+
+	keyBadgeBgSprite_ = std::make_unique<Sprite>();
+	keyBadgeBgSprite_->Initialize("white.png", { basePos_.x + 132.0f, basePos_.y + 1.0f }, { 0.0f, 0.0f });
+	keyBadgeBgSprite_->SetSize({ 26.0f, 20.0f });
+	keyBadgeBgSprite_->SetColor({ 0.08f, 0.16f, 0.24f, 0.95f });
+
+	keyBadgeBevelSprite_ = std::make_unique<Sprite>();
+	keyBadgeBevelSprite_->Initialize("white.png", { basePos_.x + 132.0f, basePos_.y + 18.0f }, { 0.0f, 0.0f });
+	keyBadgeBevelSprite_->SetSize({ 26.0f, 3.0f });
+	keyBadgeBevelSprite_->SetColor({ 0.03f, 0.07f, 0.12f, 0.95f });
+
+	keyBadgeBorderTopSprite_ = std::make_unique<Sprite>();
+	keyBadgeBorderTopSprite_->Initialize("white.png", { basePos_.x + 132.0f, basePos_.y + 1.0f }, { 0.0f, 0.0f });
+	keyBadgeBorderTopSprite_->SetSize({ 26.0f, 1.0f });
+	keyBadgeBorderTopSprite_->SetColor({ 1.0f, 0.85f, 0.25f, 0.95f });
+
+	keyBadgeBorderBottomSprite_ = std::make_unique<Sprite>();
+	keyBadgeBorderBottomSprite_->Initialize("white.png", { basePos_.x + 132.0f, basePos_.y + 20.0f }, { 0.0f, 0.0f });
+	keyBadgeBorderBottomSprite_->SetSize({ 26.0f, 1.0f });
+	keyBadgeBorderBottomSprite_->SetColor({ 1.0f, 0.85f, 0.25f, 0.95f });
+
+	keyBadgeBorderLeftSprite_ = std::make_unique<Sprite>();
+	keyBadgeBorderLeftSprite_->Initialize("white.png", { basePos_.x + 132.0f, basePos_.y + 1.0f }, { 0.0f, 0.0f });
+	keyBadgeBorderLeftSprite_->SetSize({ 1.0f, 20.0f });
+	keyBadgeBorderLeftSprite_->SetColor({ 1.0f, 0.85f, 0.25f, 0.95f });
+
+	keyBadgeBorderRightSprite_ = std::make_unique<Sprite>();
+	keyBadgeBorderRightSprite_->Initialize("white.png", { basePos_.x + 157.0f, basePos_.y + 1.0f }, { 0.0f, 0.0f });
+	keyBadgeBorderRightSprite_->SetSize({ 1.0f, 20.0f });
+	keyBadgeBorderRightSprite_->SetColor({ 1.0f, 0.85f, 0.25f, 0.95f });
+
+	keyText_ = std::make_unique<PixelText>();
+	keyText_->Initialize("E", { basePos_.x + 141.5f, basePos_.y + 4.5f }, 0.95f);
+	keyText_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+
+	keyArrowRightText_ = std::make_unique<PixelText>();
+	keyArrowRightText_->Initialize(">", { basePos_.x + 164.0f, basePos_.y + 6.5f }, 0.75f);
+	keyArrowRightText_->SetColor({ 1.0f, 0.85f, 0.25f, 0.95f });
+
+	// ホーミング弾タブ (x: 178..290, h: 22)
 	homingTabBgSprite_ = std::make_unique<Sprite>();
-	homingTabBgSprite_->Initialize("white.png", { basePos_.x + 118.0f, basePos_.y }, { 0.0f, 0.0f });
-	homingTabBgSprite_->SetSize({ 120.0f, 19.0f });
+	homingTabBgSprite_->Initialize("white.png", { basePos_.x + 178.0f, basePos_.y }, { 0.0f, 0.0f });
+	homingTabBgSprite_->SetSize({ 112.0f, 22.0f });
 	homingTabBgSprite_->SetColor({ 0.02f, 0.05f, 0.08f, 0.50f });
 
 	homingTabBorderSprite_ = std::make_unique<Sprite>();
-	homingTabBorderSprite_->Initialize("white.png", { basePos_.x + 118.0f, basePos_.y }, { 0.0f, 0.0f });
-	homingTabBorderSprite_->SetSize({ 120.0f, 1.0f });
+	homingTabBorderSprite_->Initialize("white.png", { basePos_.x + 178.0f, basePos_.y }, { 0.0f, 0.0f });
+	homingTabBorderSprite_->SetSize({ 112.0f, 1.0f });
 	homingTabBorderSprite_->SetColor({ 0.3f, 0.4f, 0.5f, 0.30f });
 
 	homingTabActiveLineSprite_ = std::make_unique<Sprite>();
-	homingTabActiveLineSprite_->Initialize("white.png", { basePos_.x + 118.0f, basePos_.y + 17.0f }, { 0.0f, 0.0f });
-	homingTabActiveLineSprite_->SetSize({ 120.0f, 2.0f });
+	homingTabActiveLineSprite_->Initialize("white.png", { basePos_.x + 178.0f, basePos_.y + 20.0f }, { 0.0f, 0.0f });
+	homingTabActiveLineSprite_->SetSize({ 112.0f, 2.0f });
 	homingTabActiveLineSprite_->SetColor({ 1.0f, 0.80f, 0.20f, 0.0f }); // 初期非表示
 
 	// ホーミング弾アイコン：照準ブラケット [ · ]
 	homingTabIconBracketLSprite_ = std::make_unique<Sprite>();
-	homingTabIconBracketLSprite_->Initialize("white.png", { basePos_.x + 125.0f, basePos_.y + 6.0f }, { 0.0f, 0.0f });
+	homingTabIconBracketLSprite_->Initialize("white.png", { basePos_.x + 194.0f, basePos_.y + 7.0f }, { 0.0f, 0.0f });
 	homingTabIconBracketLSprite_->SetSize({ 2.0f, 8.0f });
 	homingTabIconBracketLSprite_->SetColor({ 0.5f, 0.55f, 0.60f, 0.6f });
 
 	homingTabIconDotSprite_ = std::make_unique<Sprite>();
-	homingTabIconDotSprite_->Initialize("white.png", { basePos_.x + 130.0f, basePos_.y + 9.0f }, { 0.0f, 0.0f });
+	homingTabIconDotSprite_->Initialize("white.png", { basePos_.x + 199.0f, basePos_.y + 10.0f }, { 0.0f, 0.0f });
 	homingTabIconDotSprite_->SetSize({ 2.0f, 2.0f });
 	homingTabIconDotSprite_->SetColor({ 0.5f, 0.55f, 0.60f, 0.6f });
 
 	homingTabIconBracketRSprite_ = std::make_unique<Sprite>();
-	homingTabIconBracketRSprite_->Initialize("white.png", { basePos_.x + 135.0f, basePos_.y + 6.0f }, { 0.0f, 0.0f });
+	homingTabIconBracketRSprite_->Initialize("white.png", { basePos_.x + 204.0f, basePos_.y + 7.0f }, { 0.0f, 0.0f });
 	homingTabIconBracketRSprite_->SetSize({ 2.0f, 8.0f });
 	homingTabIconBracketRSprite_->SetColor({ 0.5f, 0.55f, 0.60f, 0.6f });
 
 	homingText_ = std::make_unique<PixelText>();
-	homingText_->Initialize("HOMING", { basePos_.x + 144.0f, basePos_.y + 4.0f }, 0.85f);
+	homingText_->Initialize("HOMING", { basePos_.x + 213.0f, basePos_.y + 5.5f }, 0.85f);
 	homingText_->SetColor({ 0.5f, 0.55f, 0.60f, 0.6f });
-
-	// 切替キー [E] バッジ
-	keyBadgeBgSprite_ = std::make_unique<Sprite>();
-	keyBadgeBgSprite_->Initialize("white.png", { basePos_.x + 242.0f, basePos_.y }, { 0.0f, 0.0f });
-	keyBadgeBgSprite_->SetSize({ 48.0f, 19.0f });
-	keyBadgeBgSprite_->SetColor({ 0.04f, 0.08f, 0.12f, 0.80f });
-
-	keyBadgeBorderSprite_ = std::make_unique<Sprite>();
-	keyBadgeBorderSprite_->Initialize("white.png", { basePos_.x + 242.0f, basePos_.y }, { 0.0f, 0.0f });
-	keyBadgeBorderSprite_->SetSize({ 48.0f, 1.0f });
-	keyBadgeBorderSprite_->SetColor({ 0.0f, 0.85f, 1.0f, 0.40f });
-
-	keyText_ = std::make_unique<PixelText>();
-	keyText_->Initialize("[E]", { basePos_.x + 248.0f, basePos_.y + 4.0f }, 0.85f);
-	keyText_->SetColor({ 0.0f, 0.90f, 1.0f, 0.90f });
 
 	// ------------------------------------------------------------
 	// 2. 下段：ホーミング弾残弾数 ＆ リチャージカウントダウン
 	// ------------------------------------------------------------
-	const float lowerY = basePos_.y + 22.0f;
+	const float lowerY = basePos_.y + 25.0f;
 
 	bgSprite_ = std::make_unique<Sprite>();
 	bgSprite_->Initialize("white.png", { basePos_.x, lowerY }, { 0.0f, 0.0f });
@@ -460,28 +488,34 @@ void HomingAmmoUI::SetPosition(const Vector2& pos) {
 void HomingAmmoUI::ApplyPositions() {
 	if (!bgSprite_) return;
 
-	// 1. 上段セレクター
+	// 1. 上段セレクター (NORMAL ◄ [E] ► HOMING)
 	normalTabBgSprite_->SetPosition(basePos_);
 	normalTabBorderSprite_->SetPosition(basePos_);
-	normalTabActiveLineSprite_->SetPosition({ basePos_.x, basePos_.y + 17.0f });
-	normalTabIconLineSprite_->SetPosition({ basePos_.x + 8.0f, basePos_.y + 9.0f });
-	normalTabIconHeadSprite_->SetPosition({ basePos_.x + 18.0f, basePos_.y + 7.0f });
-	normalText_->SetPosition({ basePos_.x + 28.0f, basePos_.y + 4.0f });
+	normalTabActiveLineSprite_->SetPosition({ basePos_.x, basePos_.y + 20.0f });
+	normalTabIconLineSprite_->SetPosition({ basePos_.x + 16.0f, basePos_.y + 10.0f });
+	normalTabIconHeadSprite_->SetPosition({ basePos_.x + 25.0f, basePos_.y + 8.0f });
+	normalText_->SetPosition({ basePos_.x + 35.0f, basePos_.y + 5.5f });
 
-	homingTabBgSprite_->SetPosition({ basePos_.x + 118.0f, basePos_.y });
-	homingTabBorderSprite_->SetPosition({ basePos_.x + 118.0f, basePos_.y });
-	homingTabActiveLineSprite_->SetPosition({ basePos_.x + 118.0f, basePos_.y + 17.0f });
-	homingTabIconBracketLSprite_->SetPosition({ basePos_.x + 125.0f, basePos_.y + 6.0f });
-	homingTabIconDotSprite_->SetPosition({ basePos_.x + 130.0f, basePos_.y + 9.0f });
-	homingTabIconBracketRSprite_->SetPosition({ basePos_.x + 135.0f, basePos_.y + 6.0f });
-	homingText_->SetPosition({ basePos_.x + 144.0f, basePos_.y + 4.0f });
+	keyArrowLeftText_->SetPosition({ basePos_.x + 118.0f, basePos_.y + 6.5f });
+	keyBadgeBgSprite_->SetPosition({ basePos_.x + 132.0f, basePos_.y + 1.0f });
+	keyBadgeBevelSprite_->SetPosition({ basePos_.x + 132.0f, basePos_.y + 18.0f });
+	keyBadgeBorderTopSprite_->SetPosition({ basePos_.x + 132.0f, basePos_.y + 1.0f });
+	keyBadgeBorderBottomSprite_->SetPosition({ basePos_.x + 132.0f, basePos_.y + 20.0f });
+	keyBadgeBorderLeftSprite_->SetPosition({ basePos_.x + 132.0f, basePos_.y + 1.0f });
+	keyBadgeBorderRightSprite_->SetPosition({ basePos_.x + 157.0f, basePos_.y + 1.0f });
+	keyText_->SetPosition({ basePos_.x + 141.5f, basePos_.y + 4.5f });
+	keyArrowRightText_->SetPosition({ basePos_.x + 164.0f, basePos_.y + 6.5f });
 
-	keyBadgeBgSprite_->SetPosition({ basePos_.x + 242.0f, basePos_.y });
-	keyBadgeBorderSprite_->SetPosition({ basePos_.x + 242.0f, basePos_.y });
-	keyText_->SetPosition({ basePos_.x + 248.0f, basePos_.y + 4.0f });
+	homingTabBgSprite_->SetPosition({ basePos_.x + 178.0f, basePos_.y });
+	homingTabBorderSprite_->SetPosition({ basePos_.x + 178.0f, basePos_.y });
+	homingTabActiveLineSprite_->SetPosition({ basePos_.x + 178.0f, basePos_.y + 20.0f });
+	homingTabIconBracketLSprite_->SetPosition({ basePos_.x + 194.0f, basePos_.y + 7.0f });
+	homingTabIconDotSprite_->SetPosition({ basePos_.x + 199.0f, basePos_.y + 10.0f });
+	homingTabIconBracketRSprite_->SetPosition({ basePos_.x + 204.0f, basePos_.y + 7.0f });
+	homingText_->SetPosition({ basePos_.x + 213.0f, basePos_.y + 5.5f });
 
 	// 2. 下段残弾パネル
-	const float lowerY = basePos_.y + 22.0f;
+	const float lowerY = basePos_.y + 25.0f;
 	bgSprite_->SetPosition({ basePos_.x, lowerY });
 	leftAccentSprite_->SetPosition({ basePos_.x, lowerY });
 	topBorderSprite_->SetPosition({ basePos_.x, lowerY });
@@ -533,67 +567,81 @@ void HomingAmmoUI::Update(const Player* player) {
 	}
 
 	// ------------------------------------------------------------
-	// 1. 上段モードセレクタータブのスタイル更新
+	// 1. 上段モードセレクタータブ ＆ 下段パネルのスタイル更新
+	// 選択していない方は固有色（NORMAL=シアン / HOMING=黄色）のまま半透明化
 	// ------------------------------------------------------------
+	constexpr float kInactiveAlpha = 0.35f;
+	const float normalAlpha = !isLockOnMode_ ? 1.0f : kInactiveAlpha;
+	const float homingAlpha = isLockOnMode_ ? 1.0f : kInactiveAlpha;
+
+	// 通常弾タブ（シアン系）
+	normalTabBgSprite_->SetColor({ 0.04f, 0.24f, 0.32f, 0.88f * normalAlpha });
+	normalTabBorderSprite_->SetColor({ 0.0f, 0.95f, 1.0f, 0.85f * normalAlpha });
+	normalTabActiveLineSprite_->SetColor({ 0.0f, 1.0f, 1.0f, !isLockOnMode_ ? 1.0f : 0.0f });
+	normalTabIconLineSprite_->SetColor({ 0.2f, 1.0f, 1.0f, normalAlpha });
+	normalTabIconHeadSprite_->SetColor({ 0.2f, 1.0f, 1.0f, normalAlpha });
+	normalText_->SetColor({ 0.3f, 1.0f, 1.0f, normalAlpha });
+
+	// ホーミング弾タブ（黄色系）
+	homingTabBgSprite_->SetColor({ 0.30f, 0.18f, 0.04f, 0.88f * homingAlpha });
+	homingTabBorderSprite_->SetColor({ 1.0f, 0.80f, 0.15f, 0.85f * homingAlpha });
+	homingTabActiveLineSprite_->SetColor({ 1.0f, 0.85f, 0.20f, isLockOnMode_ ? 1.0f : 0.0f });
+	const float homingIconAlpha = (isLockOnMode_ ? pulse : 1.0f) * homingAlpha;
+	homingTabIconBracketLSprite_->SetColor({ 1.0f, 0.85f, 0.25f, homingIconAlpha });
+	homingTabIconDotSprite_->SetColor({ 1.0f, 0.85f, 0.25f, homingIconAlpha });
+	homingTabIconBracketRSprite_->SetColor({ 1.0f, 0.85f, 0.25f, homingIconAlpha });
+	homingText_->SetColor({ 1.0f, 0.85f, 0.25f, homingAlpha });
+
+	// 下段ホーミングパネルの装飾（常に黄色系、通常弾選択時は半透明）
+	bgSprite_->SetColor({ 0.08f, 0.06f, 0.03f, 0.85f * homingAlpha });
+	leftAccentSprite_->SetColor({ 1.0f, 0.82f, 0.18f, homingAlpha });
+	topBorderSprite_->SetColor({ 1.0f, 0.78f, 0.20f, 0.55f * homingAlpha });
+	bottomBorderSprite_->SetColor({ 1.0f, 0.78f, 0.20f, 0.35f * homingAlpha });
+	divider1Sprite_->SetColor({ 0.80f, 0.64f, 0.22f, 0.45f * homingAlpha });
+	divider2Sprite_->SetColor({ 0.80f, 0.64f, 0.22f, 0.45f * homingAlpha });
+	ammoLabelSprite_->SetColor({ 1.0f, 0.82f, 0.20f, 0.85f * homingAlpha });
+	slashSprite_->SetColor({ 0.85f, 0.70f, 0.25f, 0.55f * homingAlpha });
+	maxAmmoDigitSprite_->SetColor({ 0.95f, 0.80f, 0.30f, 0.75f * homingAlpha });
+
+	// 中央 [E] キーキャップ ＆ 切替方向矢印の演出
+	// 次に切り替わるモード側へ矢印＆キー枠を明るく発光させて「Eで切替」を直感的に提示
+	const float arrowPulse = 0.55f + 0.45f * std::sin(pulseTimer_ * 7.0f);
+	Vector4 nextAccent = !isLockOnMode_
+		? Vector4{ 1.0f, 0.82f, 0.20f, 0.95f }  // 次はHOMING（アンバー）
+		: Vector4{ 0.0f, 0.95f, 1.0f, 0.95f };  // 次はNORMAL（シアン）
+
 	if (!isLockOnMode_) {
-		// 通常弾モード（アクティブ）
-		normalTabBgSprite_->SetColor({ 0.04f, 0.24f, 0.32f, 0.88f });
-		normalTabBorderSprite_->SetColor({ 0.0f, 0.95f, 1.0f, 0.85f });
-		normalTabActiveLineSprite_->SetColor({ 0.0f, 1.0f, 1.0f, 1.0f });
-		normalTabIconLineSprite_->SetColor({ 0.2f, 1.0f, 1.0f, 1.0f });
-		normalTabIconHeadSprite_->SetColor({ 0.2f, 1.0f, 1.0f, 1.0f });
-		normalText_->SetColor({ 0.3f, 1.0f, 1.0f, 1.0f });
-
-		// ホーミング弾モード（スタンバイ）
-		homingTabBgSprite_->SetColor({ 0.02f, 0.05f, 0.08f, 0.45f });
-		homingTabBorderSprite_->SetColor({ 0.25f, 0.35f, 0.45f, 0.25f });
-		homingTabActiveLineSprite_->SetColor({ 1.0f, 0.80f, 0.20f, 0.0f });
-		homingTabIconBracketLSprite_->SetColor({ 0.40f, 0.48f, 0.55f, 0.45f });
-		homingTabIconDotSprite_->SetColor({ 0.40f, 0.48f, 0.55f, 0.45f });
-		homingTabIconBracketRSprite_->SetColor({ 0.40f, 0.48f, 0.55f, 0.45f });
-		homingText_->SetColor({ 0.40f, 0.48f, 0.55f, 0.50f });
-
-		// 下段ホーミングパネルの装飾（スタンバイ表示）
-		bgSprite_->SetColor({ 0.02f, 0.05f, 0.08f, 0.70f });
-		leftAccentSprite_->SetColor({ 0.2f, 0.50f, 0.65f, 0.70f });
-		topBorderSprite_->SetColor({ 0.15f, 0.4f, 0.5f, 0.25f });
+		keyArrowLeftText_->SetColor({ 0.30f, 0.40f, 0.48f, 0.35f });
+		keyArrowRightText_->SetColor({ 1.0f, 0.85f, 0.25f, arrowPulse });
 	} else {
-		// 通常弾モード（スタンバイ）
-		normalTabBgSprite_->SetColor({ 0.02f, 0.05f, 0.08f, 0.45f });
-		normalTabBorderSprite_->SetColor({ 0.25f, 0.35f, 0.45f, 0.25f });
-		normalTabActiveLineSprite_->SetColor({ 0.0f, 1.0f, 1.0f, 0.0f });
-		normalTabIconLineSprite_->SetColor({ 0.40f, 0.48f, 0.55f, 0.45f });
-		normalTabIconHeadSprite_->SetColor({ 0.40f, 0.48f, 0.55f, 0.45f });
-		normalText_->SetColor({ 0.40f, 0.48f, 0.55f, 0.50f });
-
-		// ホーミング弾モード（アクティブ）
-		homingTabBgSprite_->SetColor({ 0.30f, 0.18f, 0.04f, 0.88f });
-		homingTabBorderSprite_->SetColor({ 1.0f, 0.80f, 0.15f, 0.85f });
-		homingTabActiveLineSprite_->SetColor({ 1.0f, 0.85f, 0.20f, 1.0f });
-		homingTabIconBracketLSprite_->SetColor({ 1.0f, 0.85f, 0.25f, pulse });
-		homingTabIconDotSprite_->SetColor({ 1.0f, 0.85f, 0.25f, pulse });
-		homingTabIconBracketRSprite_->SetColor({ 1.0f, 0.85f, 0.25f, pulse });
-		homingText_->SetColor({ 1.0f, 0.85f, 0.25f, 1.0f });
-
-		// 下段ホーミングパネルの装飾（アクティブ全開発光）
-		bgSprite_->SetColor({ 0.04f, 0.08f, 0.14f, 0.88f });
-		leftAccentSprite_->SetColor({ 1.0f, 0.80f, 0.15f, 1.0f });
-		topBorderSprite_->SetColor({ 1.0f, 0.75f, 0.20f, 0.50f });
+		keyArrowLeftText_->SetColor({ 0.10f, 0.98f, 1.0f, arrowPulse });
+		keyArrowRightText_->SetColor({ 0.30f, 0.40f, 0.48f, 0.35f });
 	}
 
-	// [E] キーバッジのフラッシュ演出
 	if (keyFlashTimer_ > 0.0f) {
 		keyFlashTimer_ -= 1.0f / 60.0f;
 		const float t = (std::max)(0.0f, keyFlashTimer_ / 0.25f);
-		keyBadgeBgSprite_->SetColor({ 0.8f * t + 0.04f, 0.8f * t + 0.08f, 0.9f * t + 0.12f, 0.95f });
-		keyText_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+		keyBadgeBgSprite_->SetColor({ 0.85f * t + 0.08f, 0.85f * t + 0.16f, 0.90f * t + 0.24f, 0.98f });
+		keyBadgeBevelSprite_->SetColor({ 0.40f * t + 0.03f, 0.40f * t + 0.07f, 0.45f * t + 0.12f, 0.95f });
+		Vector4 flashBorder = { 1.0f, 1.0f, 1.0f, 1.0f };
+		keyBadgeBorderTopSprite_->SetColor(flashBorder);
+		keyBadgeBorderBottomSprite_->SetColor(flashBorder);
+		keyBadgeBorderLeftSprite_->SetColor(flashBorder);
+		keyBadgeBorderRightSprite_->SetColor(flashBorder);
+		keyText_->SetColor({ 0.05f * t + (1.0f - t), 0.08f * t + (1.0f - t), 0.12f * t + (1.0f - t), 1.0f });
 	} else {
-		keyBadgeBgSprite_->SetColor({ 0.04f, 0.08f, 0.12f, 0.80f });
-		keyText_->SetColor({ 0.0f, 0.90f, 1.0f, 0.90f });
+		keyBadgeBgSprite_->SetColor({ 0.08f, 0.15f, 0.22f, 0.94f });
+		keyBadgeBevelSprite_->SetColor({ 0.03f, 0.06f, 0.10f, 0.95f });
+		Vector4 borderCol = { nextAccent.x, nextAccent.y, nextAccent.z, 0.65f + 0.30f * arrowPulse };
+		keyBadgeBorderTopSprite_->SetColor(borderCol);
+		keyBadgeBorderBottomSprite_->SetColor(borderCol);
+		keyBadgeBorderLeftSprite_->SetColor(borderCol);
+		keyBadgeBorderRightSprite_->SetColor(borderCol);
+		keyText_->SetColor({ 1.0f, 1.0f, 1.0f, 0.98f });
 	}
 
 	// ------------------------------------------------------------
-	// 2. 下段ホーミング弾残弾数 ＆ リチャージ更新
+	// 2. 下段ホーミング弾残弾数 ＆ リチャージ更新（常に黄色系・非選択時は半透明）
 	// ------------------------------------------------------------
 	const int ammo = std::clamp(player->GetHomingAmmo(), 0, kMaxSlots);
 	const int maxAmmo = player->GetMaxHomingAmmo();
@@ -604,23 +652,22 @@ void HomingAmmoUI::Update(const Player* player) {
 
 	if (ammo != prevAmmo_) {
 		ammoDigitSprite_->SetTexture("numbers/" + std::to_string(ammo) + ".png");
-		if (ammo == 0) {
-			ammoDigitSprite_->SetColor({ 1.0f, 0.25f, 0.25f, 1.0f });
-		} else if (ammo <= 2) {
-			ammoDigitSprite_->SetColor({ 1.0f, 0.80f, 0.20f, 1.0f });
-		} else {
-			ammoDigitSprite_->SetColor({ 0.2f, 0.95f, 1.0f, 1.0f });
-		}
 		prevAmmo_ = ammo;
+	}
+	if (ammo == 0) {
+		ammoDigitSprite_->SetColor({ 1.0f, 0.25f, 0.25f, homingAlpha });
+	} else {
+		ammoDigitSprite_->SetColor({ 1.0f, 0.85f, 0.22f, homingAlpha });
 	}
 
 	for (int i = 0; i < kMaxSlots; ++i) {
+		slotBgSprites_[i]->SetColor({ 0.15f, 0.12f, 0.05f, 0.75f * homingAlpha });
 		if (i < ammo) {
 			slotFillSprites_[i]->SetSize({ 14.0f, 18.0f });
-			slotFillSprites_[i]->SetColor(isLockOnMode_ ? Vector4{ 1.0f, 0.85f, 0.25f, 0.95f } : Vector4{ 0.1f, 0.95f, 1.0f, 0.85f });
+			slotFillSprites_[i]->SetColor({ 1.0f, 0.85f, 0.22f, 0.95f * homingAlpha });
 		} else if (i == ammo && !isFull_) {
 			slotFillSprites_[i]->SetSize({ 14.0f, 18.0f * progress });
-			slotFillSprites_[i]->SetColor({ 1.0f, 0.75f, 0.15f, pulse });
+			slotFillSprites_[i]->SetColor({ 1.0f, 0.75f, 0.15f, pulse * homingAlpha });
 		} else {
 			slotFillSprites_[i]->SetSize({ 14.0f, 0.0f });
 		}
@@ -628,18 +675,21 @@ void HomingAmmoUI::Update(const Player* player) {
 		slotFillSprites_[i]->Update();
 	}
 
+	rechargeBarBgSprite_->SetColor({ 0.15f, 0.12f, 0.05f, 0.70f * homingAlpha });
+
 	const float kBarMaxWidth = 104.0f;
 	if (isFull_) {
 		rechargeBarFillSprite_->SetSize({ kBarMaxWidth, 4.0f });
-		rechargeBarFillSprite_->SetColor({ 0.15f, 0.95f, 0.40f, 0.95f });
+		rechargeBarFillSprite_->SetColor({ 1.0f, 0.85f, 0.22f, 0.95f * homingAlpha });
 
-		const float readyAlpha = 0.75f + 0.25f * std::sin(pulseTimer_ * 6.0f);
-		readyBadgeSprite_->SetColor({ 0.1f, 0.85f, 0.35f, readyAlpha });
+		const float readyAlpha = (0.75f + 0.25f * std::sin(pulseTimer_ * 6.0f)) * homingAlpha;
+		readyBadgeSprite_->SetColor({ 1.0f, 0.80f, 0.18f, readyAlpha });
+		readyGlowSprite_->SetColor({ 1.0f, 0.95f, 0.55f, 0.95f * homingAlpha });
 		readyBadgeSprite_->Update();
 		readyGlowSprite_->Update();
 	} else {
 		rechargeBarFillSprite_->SetSize({ kBarMaxWidth * progress, 4.0f });
-		rechargeBarFillSprite_->SetColor({ 1.0f, 0.75f, 0.15f, 0.95f });
+		rechargeBarFillSprite_->SetColor({ 1.0f, 0.75f, 0.15f, 0.95f * homingAlpha });
 
 		const int sec = static_cast<int>(remainingTime);
 		const int tenth = static_cast<int>((remainingTime - static_cast<float>(sec)) * 10.0f) % 10;
@@ -652,6 +702,11 @@ void HomingAmmoUI::Update(const Player* player) {
 			timerTenthDigitSprite_->SetTexture("numbers/" + std::to_string(std::clamp(tenth, 0, 9)) + ".png");
 			prevTenth_ = tenth;
 		}
+
+		timerSecDigitSprite_->SetColor({ 1.0f, 0.85f, 0.25f, homingAlpha });
+		timerDotSprite_->SetColor({ 1.0f, 0.85f, 0.25f, homingAlpha });
+		timerTenthDigitSprite_->SetColor({ 1.0f, 0.85f, 0.25f, homingAlpha });
+		timerUnitSprite_->SetColor({ 0.85f, 0.70f, 0.25f, 0.75f * homingAlpha });
 
 		timerSecDigitSprite_->Update();
 		timerDotSprite_->Update();
@@ -715,9 +770,15 @@ void HomingAmmoUI::Update(const Player* player) {
 	homingTabIconBracketRSprite_->Update();
 	homingText_->Update();
 
+	keyArrowLeftText_->Update();
 	keyBadgeBgSprite_->Update();
-	keyBadgeBorderSprite_->Update();
+	keyBadgeBevelSprite_->Update();
+	keyBadgeBorderTopSprite_->Update();
+	keyBadgeBorderBottomSprite_->Update();
+	keyBadgeBorderLeftSprite_->Update();
+	keyBadgeBorderRightSprite_->Update();
 	keyText_->Update();
+	keyArrowRightText_->Update();
 
 	bgSprite_->Update();
 	leftAccentSprite_->Update();
@@ -752,9 +813,15 @@ void HomingAmmoUI::Draw() {
 	homingTabIconBracketRSprite_->Draw();
 	homingText_->Draw();
 
+	keyArrowLeftText_->Draw();
 	keyBadgeBgSprite_->Draw();
-	keyBadgeBorderSprite_->Draw();
+	keyBadgeBevelSprite_->Draw();
+	keyBadgeBorderTopSprite_->Draw();
+	keyBadgeBorderBottomSprite_->Draw();
+	keyBadgeBorderLeftSprite_->Draw();
+	keyBadgeBorderRightSprite_->Draw();
 	keyText_->Draw();
+	keyArrowRightText_->Draw();
 
 	// 2. 下段ホーミング弾残弾パネル
 	bgSprite_->Draw();

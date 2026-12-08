@@ -418,21 +418,25 @@ void Player::InitializeGeometricVisual() {
 	// ==========================================================================
 
 	// 1. 外殻：正二十面体 (Icosahedron)
-	// 半径 0.65f（背景の街からくっきりと浮き立つ純白の幾何ケージ）
+	// 半径 0.65f（背景の街からくっきりと浮き立つ純白の幾何ケージ＋半透明の黒面）
 	outerShell_ = std::make_unique<WireframeObject>();
 	outerShell_->Initialize();
 	outerShell_->CreateIcosahedron(0.65f);
 	outerShell_->SetCamera(camera_);
 	outerShell_->SetColor({1.0f, 1.0f, 1.0f, 1.0f}); // まばゆいピュアホワイト
+	outerShell_->SetFillEnabled(true);
+	outerShell_->SetFillColor({0.0f, 0.0f, 0.0f, 0.55f}); // 背景を暗くしつつ内側が透ける半透明黒
 	outerShell_->GetWorldTransform().parent = &worldTransform_;
 
 	// 2. 中間層：正十二面体 (Dodecahedron)
-	// 半径 0.42f（内側で回転するマゼンタの光フレーム）
+	// 半径 0.42f（内側で回転するマゼンタの光フレーム＋不透明の黒面）
 	middleShell_ = std::make_unique<WireframeObject>();
 	middleShell_->Initialize();
 	middleShell_->CreateDodecahedron(0.42f);
 	middleShell_->SetCamera(camera_);
 	middleShell_->SetColor({1.0f, 0.05f, 0.80f, 0.85f}); // ビビッドマゼンタ
+	middleShell_->SetFillEnabled(true);
+	middleShell_->SetFillColor({0.0f, 0.0f, 0.0f, 1.0f}); // 背景を遮蔽する不透明黒
 	middleShell_->GetWorldTransform().parent = &worldTransform_;
 
 	// 3. ジャイロリング (XY & XZ)
@@ -459,6 +463,8 @@ void Player::InitializeGeometricVisual() {
 	centerCore_->CreateOctahedron(0.15f);
 	centerCore_->SetCamera(camera_);
 	centerCore_->SetColor({1.0f, 0.92f, 0.20f, 1.0f}); // 超高輝度ゴールド（当たり判定中心）
+	centerCore_->SetFillEnabled(true);
+	centerCore_->SetFillColor({0.0f, 0.0f, 0.0f, 1.0f});
 	centerCore_->GetWorldTransform().parent = &worldTransform_;
 
 	// 5. 内側偏心公転光核：シアン光 (Cyan Core)
@@ -468,6 +474,8 @@ void Player::InitializeGeometricVisual() {
 	cyanCore_->CreateOctahedron(0.08f);
 	cyanCore_->SetCamera(camera_);
 	cyanCore_->SetColor({0.0f, 1.0f, 1.0f, 1.0f}); // 高彩度シアン
+	cyanCore_->SetFillEnabled(true);
+	cyanCore_->SetFillColor({0.0f, 0.0f, 0.0f, 1.0f});
 	cyanCore_->GetWorldTransform().parent = &worldTransform_;
 
 	// 6. 内側偏心公転光核：マゼンタ光 (Magenta Core)
@@ -477,6 +485,8 @@ void Player::InitializeGeometricVisual() {
 	magentaCore_->CreateOctahedron(0.08f);
 	magentaCore_->SetCamera(camera_);
 	magentaCore_->SetColor({1.0f, 0.0f, 0.85f, 1.0f}); // 高彩度マゼンタ
+	magentaCore_->SetFillEnabled(true);
+	magentaCore_->SetFillColor({0.0f, 0.0f, 0.0f, 1.0f});
 	magentaCore_->GetWorldTransform().parent = &worldTransform_;
 
 	// 7. 前方幾何学ポインター (Forward Vector Pointer)
@@ -486,6 +496,8 @@ void Player::InitializeGeometricVisual() {
 	forwardPointer_->CreateOctahedron(0.10f);
 	forwardPointer_->SetCamera(camera_);
 	forwardPointer_->SetColor({1.0f, 0.90f, 0.30f, 0.95f}); // ゴールドポインター
+	forwardPointer_->SetFillEnabled(true);
+	forwardPointer_->SetFillColor({0.0f, 0.0f, 0.0f, 1.0f});
 	forwardPointer_->GetWorldTransform().parent = &worldTransform_;
 	forwardPointer_->GetWorldTransform().scale = {0.18f, 0.18f, 0.70f};
 	forwardPointer_->GetWorldTransform().translation = {0.0f, 0.0f, 0.55f};
@@ -612,6 +624,10 @@ void Player::UpdateGeometricVisual(float deltaTime) {
 	float scaleOuterMult= (outerProg >= 1.0f)? 1.0f : MaterializeScale(outerProg);
 
 	// 外殻二十面体（0.0〜0.35で線が欠落しながら外側へ急拡大・弾け飛び）
+	const float outerRatio = outerProg * outerHealth;
+	const float midRatio = midProg * midHealth;
+	const float coreRatio = coreProg * coreHealth;
+
 	if (outerShell_) {
 		auto& tf = outerShell_->GetWorldTransform();
 		// 崩壊が進むにつれて回転が急加速
@@ -627,7 +643,9 @@ void Player::UpdateGeometricVisual(float deltaTime) {
 		tf.scale = {s, s, s};
 		// 破片が前方へ少し吹き飛ぶ
 		tf.translation = { 0.0f, 0.0f, (outerHealth < 1.0f) ? (1.0f - outerHealth) * 0.5f : 0.0f };
-		outerShell_->SetDrawRatio(outerProg * outerHealth);
+		outerShell_->SetDrawRatio(outerRatio);
+		outerShell_->SetFillEnabled(outerRatio >= 0.75f);
+		outerShell_->SetFillColor({ 0.0f, 0.0f, 0.0f, 0.55f * outerRatio });
 		outerShell_->Update();
 	}
 
@@ -643,7 +661,8 @@ void Player::UpdateGeometricVisual(float deltaTime) {
 		float breakScale = (midHealth < 1.0f) ? (1.0f + std::pow(1.0f - midHealth, 1.2f) * 1.8f) : 1.0f;
 		float s = pulseMiddle * scaleMidMult * breakScale;
 		tf.scale = {s, s, s};
-		middleShell_->SetDrawRatio(midProg * midHealth);
+		middleShell_->SetDrawRatio(midRatio);
+		middleShell_->SetFillEnabled(midRatio >= 0.75f);
 		middleShell_->Update();
 	}
 
@@ -693,7 +712,8 @@ void Player::UpdateGeometricVisual(float deltaTime) {
 			: 1.0f;
 		float s = pulseCore * scaleCoreMult * explodeScale;
 		tf.scale = {s, s, s};
-		centerCore_->SetDrawRatio(coreProg * coreHealth);
+		centerCore_->SetDrawRatio(coreRatio);
+		centerCore_->SetFillEnabled(coreRatio >= 0.72f);
 		centerCore_->Update();
 	}
 
@@ -704,7 +724,8 @@ void Player::UpdateGeometricVisual(float deltaTime) {
 		tf.rotation = {centerCoreRotation_.y * 2.5f, centerCoreRotation_.x * 2.5f, 0.0f};
 		float coreScale = (coreHealth < 1.0f) ? (coreHealth * (1.0f + (1.0f - coreHealth) * 1.5f)) : 1.0f;
 		tf.scale = {scaleCoreMult * coreScale, scaleCoreMult * coreScale, scaleCoreMult * coreScale};
-		cyanCore_->SetDrawRatio(coreProg * coreHealth);
+		cyanCore_->SetDrawRatio(coreRatio);
+		cyanCore_->SetFillEnabled(coreRatio >= 0.72f);
 		cyanCore_->Update();
 	}
 
@@ -715,7 +736,8 @@ void Player::UpdateGeometricVisual(float deltaTime) {
 		tf.rotation = {-centerCoreRotation_.y * 2.5f, -centerCoreRotation_.x * 2.5f, 0.0f};
 		float coreScale = (coreHealth < 1.0f) ? (coreHealth * (1.0f + (1.0f - coreHealth) * 1.5f)) : 1.0f;
 		tf.scale = {scaleCoreMult * coreScale, scaleCoreMult * coreScale, scaleCoreMult * coreScale};
-		magentaCore_->SetDrawRatio(coreProg * coreHealth);
+		magentaCore_->SetDrawRatio(coreRatio);
+		magentaCore_->SetFillEnabled(coreRatio >= 0.72f);
 		magentaCore_->Update();
 	}
 
@@ -726,7 +748,8 @@ void Player::UpdateGeometricVisual(float deltaTime) {
 		float breakZ = (outerHealth < 1.0f) ? (1.0f + (1.0f - outerHealth) * 1.5f) : 1.0f;
 		tf.scale = {scaleOuterMult, scaleOuterMult, scaleOuterMult * breakZ};
 		tf.translation = {0.0f, 0.0f, 0.55f + (1.0f - outerHealth) * 0.8f};
-		forwardPointer_->SetDrawRatio(outerProg * outerHealth);
+		forwardPointer_->SetDrawRatio(outerRatio);
+		forwardPointer_->SetFillEnabled(outerRatio >= 0.75f);
 		forwardPointer_->Update();
 	}
 
@@ -829,10 +852,10 @@ void Player::DrawGeometricVisual() {
 		if (gyroRingY_) gyroRingY_->Draw();
 	}
 
-	// 3. 外殻（二十面体）＆前方ポインター: 0.0〜0.35で真っ先に崩壊
+	// 3. 前方ポインター（不透明黒面）→ 外殻（半透明黒面）の順で描画
 	if (outerProg > 0.001f && outerHealth > 0.001f) {
-		if (outerShell_) outerShell_->Draw();
 		if (forwardPointer_) forwardPointer_->Draw();
+		if (outerShell_) outerShell_->Draw();
 	}
 }
 

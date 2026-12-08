@@ -88,6 +88,7 @@ public:
 
 	// HPのゲッター・セッター
 	float GetHP() const { return hp_; }
+	float GetMaxHP() const { return initialHp_; }
 	void SetHP(float hp) { hp_ = hp; }
 
 	// ホーミング弾残弾システム

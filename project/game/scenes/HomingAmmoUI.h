@@ -104,10 +104,16 @@ private:
 	std::unique_ptr<MyEngine::Sprite> homingTabIconBracketRSprite_;
 	std::unique_ptr<PixelText> homingText_;
 
-	// 切替キー [E] バッジ
+	// 切替キー [E] キーキャップ & 双方向切替矢印 (◄ [E] ►)
 	std::unique_ptr<MyEngine::Sprite> keyBadgeBgSprite_;
-	std::unique_ptr<MyEngine::Sprite> keyBadgeBorderSprite_;
+	std::unique_ptr<MyEngine::Sprite> keyBadgeBevelSprite_;
+	std::unique_ptr<MyEngine::Sprite> keyBadgeBorderTopSprite_;
+	std::unique_ptr<MyEngine::Sprite> keyBadgeBorderBottomSprite_;
+	std::unique_ptr<MyEngine::Sprite> keyBadgeBorderLeftSprite_;
+	std::unique_ptr<MyEngine::Sprite> keyBadgeBorderRightSprite_;
 	std::unique_ptr<PixelText> keyText_;
+	std::unique_ptr<PixelText> keyArrowLeftText_;
+	std::unique_ptr<PixelText> keyArrowRightText_;
 	float keyFlashTimer_ = 0.0f; // Eキー押下時の白フラッシュ
 
 	// ============================================================
